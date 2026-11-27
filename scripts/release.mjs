@@ -26,10 +26,10 @@ tag 选项：
   --no-push    只创建本地标签`;
 
 const FILES = {
-  pkg: "package.json",
-  cargo: "src-tauri/Cargo.toml",
-  lock: "src-tauri/Cargo.lock",
-  conf: "src-tauri/tauri.conf.json",
+  pkg: "apps/desktop/package.json",
+  cargo: "apps/desktop/src-tauri/Cargo.toml",
+  lock: "apps/desktop/src-tauri/Cargo.lock",
+  conf: "apps/desktop/src-tauri/tauri.conf.json",
 };
 
 const log = (message) => console.log(message);
@@ -190,14 +190,14 @@ async function bump(opts) {
   if (opts.dryRun) {
     log(`  · node scripts/check-versions.mjs ${tag}`);
     log("  · bun run typecheck");
-    log("  · cargo test（src-tauri）");
+    log("  · cargo test（apps/desktop/src-tauri）");
   } else {
     stream(process.execPath, ["scripts/check-versions.mjs", tag]);
     if (opts.noTest) {
       log("  已跳过测试（--no-test）");
     } else {
       stream("bun", ["run", "typecheck"]);
-      stream("cargo", ["test"], path.join(ROOT, "src-tauri"));
+      stream("cargo", ["test"], path.join(ROOT, "apps/desktop/src-tauri"));
     }
   }
 

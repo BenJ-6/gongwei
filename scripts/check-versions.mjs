@@ -7,9 +7,9 @@ const root = new URL("../", import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), "utf-8");
 
 const versions = {
-  "package.json": JSON.parse(read("package.json")).version,
-  "src-tauri/tauri.conf.json": JSON.parse(read("src-tauri/tauri.conf.json")).version,
-  "src-tauri/Cargo.toml": /^version\s*=\s*"([^"]+)"/m.exec(read("src-tauri/Cargo.toml"))?.[1],
+  "apps/desktop/package.json": JSON.parse(read("apps/desktop/package.json")).version,
+  "apps/desktop/src-tauri/tauri.conf.json": JSON.parse(read("apps/desktop/src-tauri/tauri.conf.json")).version,
+  "apps/desktop/src-tauri/Cargo.toml": /^version\s*=\s*"([^"]+)"/m.exec(read("apps/desktop/src-tauri/Cargo.toml"))?.[1],
 };
 
 const entries = Object.entries(versions);

@@ -2,6 +2,12 @@
 
 This template should help get you started developing with Vue 3 and TypeScript in Vite. The template uses Vue 3 `<script setup>` SFCs, check out the [script setup docs](https://v3.vuejs.org/api/sfc-script-setup.html#sfc-script-setup) to learn more.
 
+## 目录结构
+
+- `apps/desktop`：Tauri + Vue 桌面应用，发版版本号也在这里的 `package.json`。
+- `apps/server`：Elysia 后端。
+- `scripts`：版本同步与发版脚本，始终在仓库根目录运行。
+
 ## Recommended IDE Setup
 
 - [VS Code](https://code.visualstudio.com/) + [Vue - Official](https://marketplace.visualstudio.com/items?itemName=Vue.volar) + [Tauri](https://marketplace.visualstudio.com/items?itemName=tauri-apps.tauri-vscode) + [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer)
@@ -11,10 +17,10 @@ This template should help get you started developing with Vue 3 and TypeScript i
 ```powershell
 $env:TAURI_SIGNING_PRIVATE_KEY="私钥内容或私钥文件路径"
 $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD="私钥密码"
-bun tauri build
+bun run tauri build
 ```
 
-产物位于 `src-tauri/target/release/bundle/`，只产出 NSIS（`bundle.targets` 为 `["nsis"]`），因为应用内更新以 NSIS 安装器为更新载体。
+产物位于 `apps/desktop/src-tauri/target/release/bundle/`，只产出 NSIS（`bundle.targets` 为 `["nsis"]`），因为应用内更新以 NSIS 安装器为更新载体。
 
 由于开启了 `bundle.createUpdaterArtifacts`，构建时会同时生成 `.exe.sig` 签名文件；**未提供签名私钥时构建会直接失败**。
 
@@ -27,13 +33,13 @@ bun tauri build
 本项目使用**个人通用的 Tauri 更新签名密钥**（多个 Tauri 项目共用同一把，不绑定具体项目）：
 
 - 私钥：`C:\Users\Ben\.tauri\ben-tauri.key`（请离线备份，**不要提交到仓库**；丢失后已安装的用户将无法再收到更新）
-- 公钥：这把密钥的公钥，已写入 [tauri.conf.json](src-tauri/tauri.conf.json) 的 `plugins.updater.pubkey`
+- 公钥：这把密钥的公钥，已写入 [tauri.conf.json](apps/desktop/src-tauri/tauri.conf.json) 的 `plugins.updater.pubkey`
 
 本地构建时指向这把私钥：
 
 ```powershell
 $env:TAURI_SIGNING_PRIVATE_KEY="$env:USERPROFILE\.tauri\ben-tauri.key"
-bun tauri build
+bun run tauri build
 ```
 
 重新生成密钥（必须在首次发布前完成，之后更换会导致已安装用户收不到更新）：
@@ -67,8 +73,8 @@ bun run release:bump 0.2.3    # 指定版本
 bun run release:tag
 ```
 
-- `release:bump` 要求工作区干净，同步四处版本号（`package.json`、`Cargo.toml`、`Cargo.lock`、`tauri.conf.json`），提交信息为 `chore: release vX.Y.Z`。
-- `release:tag` 从 `package.json` 推导标签，校验三处版本号一致且标签未被占用，然后推送分支与标签。
+- `release:bump` 要求工作区干净，同步四处版本号（`apps/desktop/package.json`、`Cargo.toml`、`Cargo.lock`、`tauri.conf.json`），提交信息为 `chore: release vX.Y.Z`。
+- `release:tag` 从 `apps/desktop/package.json` 推导标签，校验三处版本号一致且标签未被占用，然后推送分支与标签。
 - 常用选项：`--dry-run` 预览、`-y` 跳过确认；`release:bump` 支持 `--no-test`，`release:tag` 支持 `--no-push`。
 
 手动发版：把三处版本号改成同一个版本 → `bun run version:check` → `git tag v0.1.1 && git push origin v0.1.1`。
