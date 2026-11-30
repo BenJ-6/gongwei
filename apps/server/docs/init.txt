@@ -1,0 +1,1 @@
+docker run -d -p 5440:5432 --restart=unless-stopped --name gongwei_db -e POSTGRES_USER=gongwei -e POSTGRES_DB=gongwei -e POSTGRES_PASSWORD="gongweipassword" -v gongwei-pgdata:/var/lib/postgresql postgres:18

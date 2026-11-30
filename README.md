@@ -8,6 +8,18 @@ This template should help get you started developing with Vue 3 and TypeScript i
 - `apps/server`：Elysia 后端。
 - `scripts`：版本同步与发版脚本，始终在仓库根目录运行。
 
+## 后端接口
+
+用户管理与认证接口文档由后端自动生成。启动后端后访问 `http://localhost:3000/openapi` 查看交互式文档，OpenAPI 规范位于 `/openapi/json`。
+
+后端数据库使用 drizzle-kit 版本化迁移，表结构定义在 `apps/server/src/db/schema.ts`，迁移文件在 `apps/server/drizzle/`。改表结构后按以下流程操作：
+
+```bash
+cd apps/server
+bun run db:generate   # 根据 schema 变更生成新的迁移 SQL
+bun run db:migrate    # 应用迁移（服务启动时也会自动应用）
+```
+
 ## Recommended IDE Setup
 
 - [VS Code](https://code.visualstudio.com/) + [Vue - Official](https://marketplace.visualstudio.com/items?itemName=Vue.volar) + [Tauri](https://marketplace.visualstudio.com/items?itemName=tauri-apps.tauri-vscode) + [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer)
