@@ -5,20 +5,26 @@ import { dateOf, matchQuery, sortTodos, todayStr } from "./domain";
 import { todoRepo } from "./repo";
 import type { NewTodoInput, Todo } from "./types";
 
-async function persist(task: () => Promise<void>): Promise<void> {
-  try {
-    await task();
-  } catch (error) {
-    console.error("[todo] 数据持久化失败", error);
-  }
-}
-
 export const useTodoStore = defineStore("todo", () => {
   const todos = ref<Todo[]>([]);
   const loading = ref(false);
   const initialized = ref(false);
   const query = ref("");
   const historyDate = ref(todayStr());
+  const error = ref<string | null>(null);
+
+  function reportError(prefix: string, value: unknown): void {
+    error.value = `${prefix}：${value instanceof Error ? value.message : String(value)}`;
+    console.error(prefix, value);
+  }
+
+  async function persist(task: () => Promise<void>): Promise<void> {
+    try {
+      await task();
+    } catch (value) {
+      reportError("保存待办失败", value);
+    }
+  }
 
   const total = computed(() => todos.value.length);
   const doneCount = computed(() => todos.value.filter((todo) => todo.done).length);
@@ -53,8 +59,8 @@ export const useTodoStore = defineStore("todo", () => {
     loading.value = true;
     try {
       todos.value = await todoRepo.list();
-    } catch (error) {
-      console.error("[todo] 初始化失败", error);
+    } catch (value) {
+      reportError("读取待办失败", value);
     } finally {
       initialized.value = true;
       loading.value = false;
@@ -127,6 +133,7 @@ export const useTodoStore = defineStore("todo", () => {
     todos,
     loading,
     initialized,
+    error,
     query,
     historyDate,
     total,

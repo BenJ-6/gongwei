@@ -32,31 +32,35 @@ pub fn run() {
         Migration {
             version: 1,
             description: "create_todos_table",
-            sql: "CREATE TABLE IF NOT EXISTS todos (
-                    id TEXT PRIMARY KEY NOT NULL,
-                    title TEXT NOT NULL,
-                    done INTEGER NOT NULL DEFAULT 0,
-                    priority TEXT NOT NULL DEFAULT 'normal',
-                    due TEXT,
-                    created_at INTEGER NOT NULL,
-                    updated_at INTEGER NOT NULL,
-                    completed_at INTEGER,
-                    sort_order INTEGER NOT NULL DEFAULT 0
-                  )",
+            sql: concat!(
+                "CREATE TABLE IF NOT EXISTS todos (\n",
+                "                    id TEXT PRIMARY KEY NOT NULL,\n",
+                "                    title TEXT NOT NULL,\n",
+                "                    done INTEGER NOT NULL DEFAULT 0,\n",
+                "                    priority TEXT NOT NULL DEFAULT 'normal',\n",
+                "                    due TEXT,\n",
+                "                    created_at INTEGER NOT NULL,\n",
+                "                    updated_at INTEGER NOT NULL,\n",
+                "                    completed_at INTEGER,\n",
+                "                    sort_order INTEGER NOT NULL DEFAULT 0\n",
+                "                  )"
+            ),
             kind: MigrationKind::Up,
         },
         Migration {
             version: 2,
             description: "create_notes_table",
-            sql: "CREATE TABLE IF NOT EXISTS notes (
-                    id TEXT PRIMARY KEY NOT NULL,
-                    title TEXT NOT NULL,
-                    content TEXT NOT NULL DEFAULT '',
-                    color TEXT NOT NULL DEFAULT 'violet',
-                    pinned INTEGER NOT NULL DEFAULT 0,
-                    created_at INTEGER NOT NULL,
-                    updated_at INTEGER NOT NULL
-                  )",
+            sql: concat!(
+                "CREATE TABLE IF NOT EXISTS notes (\n",
+                "                    id TEXT PRIMARY KEY NOT NULL,\n",
+                "                    title TEXT NOT NULL,\n",
+                "                    content TEXT NOT NULL DEFAULT '',\n",
+                "                    color TEXT NOT NULL DEFAULT 'violet',\n",
+                "                    pinned INTEGER NOT NULL DEFAULT 0,\n",
+                "                    created_at INTEGER NOT NULL,\n",
+                "                    updated_at INTEGER NOT NULL\n",
+                "                  )"
+            ),
             kind: MigrationKind::Up,
         },
     ];

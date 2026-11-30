@@ -5,14 +5,6 @@ import { matchNotes, sortNotes } from "./domain";
 import { noteRepo } from "./repo";
 import type { NewNoteInput, Note } from "./types";
 
-async function persist(task: () => Promise<void>): Promise<void> {
-  try {
-    await task();
-  } catch (error) {
-    console.error("[notes] 数据持久化失败", error);
-  }
-}
-
 function titleFromContent(content: string): string {
   const firstLine = content.split(/\r?\n/, 1)[0].trim();
   if (!firstLine) return "未命名便签";
@@ -24,6 +16,20 @@ export const useNoteStore = defineStore("notes", () => {
   const loading = ref(false);
   const initialized = ref(false);
   const query = ref("");
+  const error = ref<string | null>(null);
+
+  function reportError(prefix: string, value: unknown): void {
+    error.value = `${prefix}：${value instanceof Error ? value.message : String(value)}`;
+    console.error(prefix, value);
+  }
+
+  async function persist(task: () => Promise<void>): Promise<void> {
+    try {
+      await task();
+    } catch (value) {
+      reportError("保存便签失败", value);
+    }
+  }
 
   const total = computed(() => notes.value.length);
   const pinnedCount = computed(() => notes.value.filter((note) => note.pinned).length);
@@ -34,8 +40,8 @@ export const useNoteStore = defineStore("notes", () => {
     loading.value = true;
     try {
       notes.value = await noteRepo.list();
-    } catch (error) {
-      console.error("[notes] 初始化失败", error);
+    } catch (value) {
+      reportError("读取便签失败", value);
     } finally {
       initialized.value = true;
       loading.value = false;
@@ -100,6 +106,7 @@ export const useNoteStore = defineStore("notes", () => {
     notes,
     loading,
     initialized,
+    error,
     query,
     total,
     pinnedCount,

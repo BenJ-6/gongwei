@@ -118,6 +118,15 @@ onDeactivated(() => document.removeEventListener("keydown", onKeydown));
         <div class="mx-auto w-full max-w-[1160px] px-9 pt-7 pb-6 max-sm:px-3.5 max-sm:pt-5">
           <TodoComposer ref="composer" />
 
+          <div
+            v-if="store.error"
+            role="alert"
+            class="mt-3 flex items-center justify-between gap-3 rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-2 text-xs text-destructive"
+          >
+            <span>{{ store.error }}</span>
+            <button type="button" class="shrink-0 underline" @click="store.error = null">关闭</button>
+          </div>
+
           <Card class="gap-0 overflow-hidden rounded-[20px] py-0 shadow-[var(--shadow-card)]">
             <CardHeader class="px-5 pt-4 pb-3">
               <CardTitle class="flex items-center gap-2 text-[19px] font-bold tracking-[-.025em]">
