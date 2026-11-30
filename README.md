@@ -6,7 +6,23 @@ This template should help get you started developing with Vue 3 and TypeScript i
 
 - `apps/desktop`：Tauri + Vue 桌面应用，发版版本号也在这里的 `package.json`。
 - `apps/server`：Elysia 后端。
+- `apps/admin`：Vue + Vite 后台管理系统（用户管理）。
 - `scripts`：版本同步与发版脚本，始终在仓库根目录运行。
+
+## 后台管理系统
+
+`apps/admin` 使用后端现有的认证与用户管理接口，当前包含登录、首个管理员注册、用户列表（搜索/角色/状态筛选、分页）、创建/编辑用户、启停用户、删除用户和修改密码。非管理员登录后可只读查看用户列表。
+
+```bash
+bun run dev:server   # 先启动后端，默认 3000 端口
+bun run dev:admin    # 启动后台，默认 http://localhost:1421
+```
+
+开发环境下 `/api` 请求由 Vite 代理到 `http://localhost:3000`；部署到其他地址时设置 `VITE_API_BASE_URL`（必须是完整的 origin，例如 `https://api.example.com`），构建产物为纯静态文件。首次部署后在登录页使用「注册管理员」创建第一个账号，之后注册通道自动关闭。
+
+管理端通过 Eden Treaty 引用后端导出的 `App` 类型，请求体、查询参数与响应均由后端路由推导：后端修改 schema 后，运行 `bun run typecheck:admin` 即可发现前端需要同步的地方。`apps/admin/tsconfig.json` 将 `elysia` 指向后端安装副本，避免 monorepo 中多份 Elysia 声明导致类型不兼容。
+
+UI 使用桌面端同款 shadcn-vue 组件（`Button`、`Input`、`Badge`、`Select`、`Dialog` 等，基于 reka-ui），组件配置在 `apps/admin/components.json`，需要新增组件时在 `apps/admin` 下运行 `bunx shadcn-vue@latest add <组件名> -y`。生成代码已统一为工作区约定：`cn` 来自 `@/lib/utils`，图标来自 `lucide-vue-next`，不额外引入 Google Fonts。
 
 ## 后端接口
 
