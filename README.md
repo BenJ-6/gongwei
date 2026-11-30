@@ -22,7 +22,7 @@ bun run dev:admin    # 启动后台，默认 http://localhost:1421
 
 管理端通过 Eden Treaty 引用后端导出的 `App` 类型，请求体、查询参数与响应均由后端路由推导：后端修改 schema 后，运行 `bun run typecheck:admin` 即可发现前端需要同步的地方。`apps/admin/tsconfig.json` 将 `elysia` 指向后端安装副本，避免 monorepo 中多份 Elysia 声明导致类型不兼容。
 
-UI 使用桌面端同款 shadcn-vue 组件（`Button`、`Input`、`Badge`、`Select`、`Dialog` 等，基于 reka-ui），组件配置在 `apps/admin/components.json`，需要新增组件时在 `apps/admin` 下运行 `bunx shadcn-vue@latest add <组件名> -y`。生成代码已统一为工作区约定：`cn` 来自 `@/lib/utils`，图标来自 `lucide-vue-next`，不额外引入 Google Fonts。
+UI 使用桌面端同款 shadcn-vue 组件（`Button`、`Input`、`Badge`、`Select`、`Dialog` 等，基于 reka-ui），组件配置在 `apps/admin/components.json`，需要新增组件时在 `apps/admin` 下运行 `bun run ui:add <组件名> -y`。生成代码已统一为工作区约定：`cn` 来自 `@/lib/utils`，图标来自 `lucide-vue-next`，不额外引入 Google Fonts。
 
 ## 后端接口
 
