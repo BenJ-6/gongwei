@@ -3,7 +3,7 @@ import {
   AuthHeaders,
   errorResponses,
   SuccessResponse,
-  UserSchema,
+  UserResponse,
 } from "../users/schema"
 import { toPublicUser } from "../users/service"
 import { LoginBody, LoginResponse, RegisterBody } from "./schema"
@@ -14,11 +14,11 @@ export const authController = new Elysia({ prefix: "/api/auth", tags: ["认证"]
     "/register",
     async ({ body, set }) => {
       set.status = 201
-      return register(body)
+      return { success: true as const, data: await register(body) }
     },
     {
       body: RegisterBody,
-      response: { 201: UserSchema, ...errorResponses },
+      response: { 201: UserResponse, ...errorResponses },
       detail: {
         summary: "注册首个管理员账号",
         description: "数据库中还没有用户时才会成功；第一个账号自动获得 admin 角色。",
@@ -28,7 +28,7 @@ export const authController = new Elysia({ prefix: "/api/auth", tags: ["认证"]
   )
   .post(
     "/login",
-    ({ body }) => login(body),
+    async ({ body }) => ({ success: true as const, data: await login(body) }),
     {
       body: LoginBody,
       response: { 200: LoginResponse, ...errorResponses },
@@ -41,10 +41,13 @@ export const authController = new Elysia({ prefix: "/api/auth", tags: ["认证"]
   )
   .get(
     "/me",
-    async ({ headers }) => toPublicUser(await getCurrentUser(headers.authorization)),
+    async ({ headers }) => ({
+      success: true as const,
+      data: toPublicUser(await getCurrentUser(headers.authorization)),
+    }),
     {
       headers: AuthHeaders,
-      response: { 200: UserSchema, ...errorResponses },
+      response: { 200: UserResponse, ...errorResponses },
       detail: { summary: "获取当前登录用户" },
     },
   )
@@ -52,7 +55,7 @@ export const authController = new Elysia({ prefix: "/api/auth", tags: ["认证"]
     "/logout",
     async ({ headers }) => {
       await logout(headers.authorization)
-      return { success: true as const }
+      return { success: true as const, data: null }
     },
     {
       headers: AuthHeaders,

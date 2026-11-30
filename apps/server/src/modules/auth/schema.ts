@@ -18,9 +18,14 @@ export const LoginBody = t.Object({
   password: t.String({ minLength: 1, maxLength: 128 }),
 })
 
-export const LoginResponse = t.Object({
+export const LoginData = t.Object({
   token: t.String({ description: "后续请求通过 Authorization: Bearer <token> 携带" }),
   tokenType: t.Literal("Bearer"),
   expiresAt: t.String({ format: "date-time", description: "令牌过期时间，默认 7 天" }),
   user: UserSchema,
+})
+
+export const LoginResponse = t.Object({
+  success: t.Literal(true),
+  data: LoginData,
 })

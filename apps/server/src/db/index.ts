@@ -1,10 +1,9 @@
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres"
 import { Pool } from "pg"
 import { HttpError } from "../common/http-error"
-import * as schema from "./schema"
 
 let pool: Pool | null = null
-let db: NodePgDatabase<typeof schema> | null = null
+let db: NodePgDatabase | null = null
 
 export function getConnectionString(): string | undefined {
   return process.env.DATABASE_URL
@@ -25,7 +24,7 @@ export function getPool(): Pool {
   return pool
 }
 
-export function getDb(): NodePgDatabase<typeof schema> {
-  if (!db) db = drizzle(getPool(), { schema })
+export function getDb(): NodePgDatabase {
+  if (!db) db = drizzle({ client: getPool() })
   return db
 }

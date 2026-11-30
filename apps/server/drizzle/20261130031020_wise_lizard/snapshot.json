@@ -1,0 +1,63 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c62426ea-61a2-499a-b230-ff3dc1f24179",
+  "prevIds": [
+    "2b509e0f-0938-491c-a26a-8207aa3d515a"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "users"
+      ],
+      "writes": [
+        "s|ck|public.users.users_role_check"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.users.role",
+        "e|col|public.users.role"
+      ],
+      "sqlHash": "15859e3881e480cd"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "users"
+      ],
+      "writes": [
+        "s|ck|public.users.users_status_check"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.users.status",
+        "e|col|public.users.status"
+      ],
+      "sqlHash": "18d6b095b45cb6be"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"users\",\"users_role_check\"]",
+      "set": {
+        "value": "\"role\" in ('admin', 'user')"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"users\",\"users_status_check\"]",
+      "set": {
+        "value": "\"status\" in ('active', 'disabled')"
+      }
+    }
+  ]
+}
