@@ -28,7 +28,7 @@ UI 使用桌面端同款 shadcn-vue 组件（`Button`、`Input`、`Badge`、`Sel
 
 用户管理与认证接口文档由后端自动生成。启动后端后访问 `http://localhost:3000/openapi` 查看交互式文档，OpenAPI 规范位于 `/openapi/json`。
 
-后端数据库使用 drizzle-kit 版本化迁移，表结构定义在 `apps/server/src/db/schema.ts`，迁移文件在 `apps/server/drizzle/`。改表结构后按以下流程操作：
+后端数据库使用 drizzle-kit 版本化迁移，表结构定义在 `apps/server/src/db/schema/`（按领域拆分为多个文件，`index.ts` 为统一出口），迁移文件在 `apps/server/drizzle/`。新增表时放到对应领域文件并在 `index.ts` 补充导出，`drizzle.config.ts` 只读取该出口文件，无需改动。改表结构后按以下流程操作：
 
 ```bash
 cd apps/server

@@ -9,6 +9,7 @@ import {
   uuid,
   varchar,
 } from "drizzle-orm/pg-core"
+import { newId } from "../../common/id"
 
 export const USER_ROLES = ["admin", "user"] as const
 export const USER_STATUSES = ["active", "disabled"] as const
@@ -16,7 +17,7 @@ export const USER_STATUSES = ["active", "disabled"] as const
 export const users = pgTable(
   "users",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
+    id: uuid("id").primaryKey().$defaultFn(newId),
     username: varchar("username", { length: 64 }).notNull(),
     email: varchar("email", { length: 255 }).notNull(),
     passwordHash: text("password_hash").notNull(),
@@ -38,7 +39,7 @@ export const users = pgTable(
 export const sessions = pgTable(
   "sessions",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
+    id: uuid("id").primaryKey().$defaultFn(newId),
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
