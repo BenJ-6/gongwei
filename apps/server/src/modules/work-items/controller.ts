@@ -1,4 +1,5 @@
 import { Elysia } from "elysia"
+import { ok } from "../../common/response"
 import { getCurrentUser } from "../auth/service"
 import { AuthHeaders, errorResponses, SuccessResponse } from "../users/schema"
 import { createLabel, deleteLabel, listLabels, updateLabel } from "./labels"
@@ -34,7 +35,7 @@ export const workItemsController = new Elysia({ prefix: "/api", tags: ["工作�
     "/projects/:id/work-item-config",
     async ({ params, headers }) => {
       const actor = await getCurrentUser(headers.authorization)
-      return { success: true as const, data: await getWorkItemConfig(actor, params.id) }
+      return ok(await getWorkItemConfig(actor, params.id))
     },
     {
       params: ProjectIdParam,
@@ -64,15 +65,12 @@ export const workItemsController = new Elysia({ prefix: "/api", tags: ["工作�
         priority: query.priority,
         sort: query.sort,
       })
-      return {
-        success: true as const,
-        data: {
-          items: result.data,
-          total: result.total,
-          page: result.page,
-          pageSize: result.pageSize,
-        },
-      }
+      return ok({
+        items: result.data,
+        total: result.total,
+        page: result.page,
+        pageSize: result.pageSize,
+      })
     },
     {
       params: ProjectIdParam,
@@ -91,7 +89,7 @@ export const workItemsController = new Elysia({ prefix: "/api", tags: ["工作�
     async ({ params, body, headers, set }) => {
       const actor = await getCurrentUser(headers.authorization)
       set.status = 201
-      return { success: true as const, data: await createWorkItem(actor, params.id, body) }
+      return ok(await createWorkItem(actor, params.id, body))
     },
     {
       params: ProjectIdParam,
@@ -109,10 +107,7 @@ export const workItemsController = new Elysia({ prefix: "/api", tags: ["工作�
     "/projects/:id/work-items/:itemId",
     async ({ params, headers }) => {
       const actor = await getCurrentUser(headers.authorization)
-      return {
-        success: true as const,
-        data: await getWorkItem(actor, params.id, params.itemId),
-      }
+      return ok(await getWorkItem(actor, params.id, params.itemId))
     },
     {
       params: WorkItemIdParam,
@@ -125,10 +120,7 @@ export const workItemsController = new Elysia({ prefix: "/api", tags: ["工作�
     "/projects/:id/work-items/:itemId",
     async ({ params, body, headers }) => {
       const actor = await getCurrentUser(headers.authorization)
-      return {
-        success: true as const,
-        data: await updateWorkItem(actor, params.id, params.itemId, body),
-      }
+      return ok(await updateWorkItem(actor, params.id, params.itemId, body))
     },
     {
       params: WorkItemIdParam,
@@ -147,7 +139,7 @@ export const workItemsController = new Elysia({ prefix: "/api", tags: ["工作�
     async ({ params, headers }) => {
       const actor = await getCurrentUser(headers.authorization)
       await deleteWorkItem(actor, params.id, params.itemId)
-      return { success: true as const, data: null }
+      return ok(null)
     },
     {
       params: WorkItemIdParam,
@@ -170,15 +162,12 @@ export const workItemsController = new Elysia({ prefix: "/api", tags: ["工作�
         Number(query.page ?? "1"),
         Math.min(Number(query.pageSize ?? "20"), 100),
       )
-      return {
-        success: true as const,
-        data: {
-          items: result.data,
-          total: result.total,
-          page: result.page,
-          pageSize: result.pageSize,
-        },
-      }
+      return ok({
+        items: result.data,
+        total: result.total,
+        page: result.page,
+        pageSize: result.pageSize,
+      })
     },
     {
       params: WorkItemIdParam,
@@ -195,10 +184,7 @@ export const workItemsController = new Elysia({ prefix: "/api", tags: ["工作�
     "/projects/:id/labels",
     async ({ params, headers }) => {
       const actor = await getCurrentUser(headers.authorization)
-      return {
-        success: true as const,
-        data: { items: await listLabels(actor, params.id) },
-      }
+      return ok({ items: await listLabels(actor, params.id) })
     },
     {
       params: ProjectIdParam,
@@ -212,7 +198,7 @@ export const workItemsController = new Elysia({ prefix: "/api", tags: ["工作�
     async ({ params, body, headers, set }) => {
       const actor = await getCurrentUser(headers.authorization)
       set.status = 201
-      return { success: true as const, data: await createLabel(actor, params.id, body) }
+      return ok(await createLabel(actor, params.id, body))
     },
     {
       params: ProjectIdParam,
@@ -226,10 +212,7 @@ export const workItemsController = new Elysia({ prefix: "/api", tags: ["工作�
     "/projects/:id/labels/:labelId",
     async ({ params, body, headers }) => {
       const actor = await getCurrentUser(headers.authorization)
-      return {
-        success: true as const,
-        data: await updateLabel(actor, params.id, params.labelId, body),
-      }
+      return ok(await updateLabel(actor, params.id, params.labelId, body))
     },
     {
       params: ProjectLabelParam,
@@ -244,7 +227,7 @@ export const workItemsController = new Elysia({ prefix: "/api", tags: ["工作�
     async ({ params, headers }) => {
       const actor = await getCurrentUser(headers.authorization)
       await deleteLabel(actor, params.id, params.labelId)
-      return { success: true as const, data: null }
+      return ok(null)
     },
     {
       params: ProjectLabelParam,

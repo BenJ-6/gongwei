@@ -1,4 +1,5 @@
 import { t } from "elysia"
+import { okSchema } from "../../common/response"
 import { ProjectIdParam } from "../projects/schema"
 
 const Uuid = t.String({ format: "uuid" })
@@ -186,42 +187,28 @@ export const ActivitySchema = t.Object({
   createdAt: t.String({ format: "date-time" }),
 })
 
-export const WorkItemResponse = t.Object({
-  success: t.Literal(true),
-  data: WorkItemSchema,
-})
+export const WorkItemResponse = okSchema(WorkItemSchema)
 
-export const ListWorkItemsResponse = t.Object({
-  success: t.Literal(true),
-  data: t.Object({
+export const ListWorkItemsResponse = okSchema(
+  t.Object({
     items: t.Array(WorkItemSchema),
     total: t.Number(),
     page: t.Number(),
     pageSize: t.Number(),
   }),
-})
+)
 
-export const WorkItemConfigResponse = t.Object({
-  success: t.Literal(true),
-  data: WorkItemConfigSchema,
-})
+export const WorkItemConfigResponse = okSchema(WorkItemConfigSchema)
 
-export const ActivityListResponse = t.Object({
-  success: t.Literal(true),
-  data: t.Object({
+export const ActivityListResponse = okSchema(
+  t.Object({
     items: t.Array(ActivitySchema),
     total: t.Number(),
     page: t.Number(),
     pageSize: t.Number(),
   }),
-})
+)
 
-export const LabelResponse = t.Object({
-  success: t.Literal(true),
-  data: LabelSchema,
-})
+export const LabelResponse = okSchema(LabelSchema)
 
-export const ListLabelsResponse = t.Object({
-  success: t.Literal(true),
-  data: t.Object({ items: t.Array(LabelSchema) }),
-})
+export const ListLabelsResponse = okSchema(t.Object({ items: t.Array(LabelSchema) }))

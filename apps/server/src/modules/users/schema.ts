@@ -1,4 +1,5 @@
 import { t } from "elysia"
+import { okSchema } from "../../common/response"
 
 export const RoleSchema = t.Union([t.Literal("admin"), t.Literal("user")], {
   description: "角色：admin 管理员 / user 普通用户",
@@ -80,25 +81,18 @@ export const AuthHeaders = t.Object({
   authorization: t.Optional(t.String({ description: "Bearer <token>" })),
 })
 
-export const UserResponse = t.Object({
-  success: t.Literal(true),
-  data: UserSchema,
-})
+export const UserResponse = okSchema(UserSchema)
 
-export const ListUsersResponse = t.Object({
-  success: t.Literal(true),
-  data: t.Object({
+export const ListUsersResponse = okSchema(
+  t.Object({
     items: t.Array(UserSchema),
     total: t.Number({ description: "符合条件的总记录数" }),
     page: t.Number(),
     pageSize: t.Number(),
   }),
-})
+)
 
-export const SuccessResponse = t.Object({
-  success: t.Literal(true),
-  data: t.Null(),
-})
+export const SuccessResponse = okSchema(t.Null())
 
 export const ErrorResponse = t.Object({
   success: t.Literal(false),

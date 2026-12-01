@@ -1,4 +1,5 @@
 import { Elysia } from "elysia"
+import { ok } from "../../common/response"
 import { HttpError } from "../../common/http-error"
 import { getCurrentUser, requireAdmin } from "../auth/service"
 import {
@@ -35,15 +36,12 @@ export const usersController = new Elysia({ prefix: "/api", tags: ["用户管理
         role: query.role,
         status: query.status,
       })
-      return {
-        success: true as const,
-        data: {
-          items: result.data,
-          total: result.total,
-          page: result.page,
-          pageSize: result.pageSize,
-        },
-      }
+      return ok({
+        items: result.data,
+        total: result.total,
+        page: result.page,
+        pageSize: result.pageSize,
+      })
     },
     {
       query: ListUsersQuery,
@@ -58,7 +56,7 @@ export const usersController = new Elysia({ prefix: "/api", tags: ["用户管理
       await getCurrentUser(headers.authorization)
       const row = await findUserById(params.id)
       if (!row) throw new HttpError(404, "USER_NOT_FOUND", "用户不存在")
-      return { success: true as const, data: toPublicUser(row) }
+      return ok(toPublicUser(row))
     },
     {
       params: IdParam,
@@ -72,7 +70,7 @@ export const usersController = new Elysia({ prefix: "/api", tags: ["用户管理
     async ({ body, headers, set }) => {
       await requireAdmin(headers.authorization)
       set.status = 201
-      return { success: true as const, data: await createUser(body) }
+      return ok(await createUser(body))
     },
     {
       body: CreateUserBody,
@@ -85,7 +83,7 @@ export const usersController = new Elysia({ prefix: "/api", tags: ["用户管理
     "/users/:id",
     async ({ params, body, headers }) => {
       await requireAdmin(headers.authorization)
-      return { success: true as const, data: await updateUser(params.id, body) }
+      return ok(await updateUser(params.id, body))
     },
     {
       params: IdParam,
@@ -100,7 +98,7 @@ export const usersController = new Elysia({ prefix: "/api", tags: ["用户管理
     async ({ params, headers }) => {
       await requireAdmin(headers.authorization)
       await deleteUser(params.id)
-      return { success: true as const, data: null }
+      return ok(null)
     },
     {
       params: IdParam,
@@ -117,7 +115,7 @@ export const usersController = new Elysia({ prefix: "/api", tags: ["用户管理
         throw new HttpError(403, "FORBIDDEN", "只能修改自己的密码")
       }
       await changePassword(params.id, body.newPassword)
-      return { success: true as const, data: null }
+      return ok(null)
     },
     {
       params: IdParam,
@@ -134,7 +132,7 @@ export const usersController = new Elysia({ prefix: "/api", tags: ["用户管理
     "/users/:id/status",
     async ({ params, body, headers }) => {
       await requireAdmin(headers.authorization)
-      return { success: true as const, data: await updateUser(params.id, { status: body.status }) }
+      return ok(await updateUser(params.id, { status: body.status }))
     },
     {
       params: IdParam,

@@ -1,4 +1,5 @@
 import { Elysia } from "elysia"
+import { ok } from "../../common/response"
 import { getCurrentUser } from "../auth/service"
 import { AuthHeaders, errorResponses, SuccessResponse } from "../users/schema"
 import { addMember, listMembers, removeMember, updateMemberRole } from "./members"
@@ -43,15 +44,12 @@ export const projectsController = new Elysia({ prefix: "/api", tags: ["项目管
         keyword: query.keyword,
         status: query.status,
       })
-      return {
-        success: true as const,
-        data: {
-          items: result.data,
-          total: result.total,
-          page: result.page,
-          pageSize: result.pageSize,
-        },
-      }
+      return ok({
+        items: result.data,
+        total: result.total,
+        page: result.page,
+        pageSize: result.pageSize,
+      })
     },
     {
       query: ListProjectsQuery,
@@ -69,7 +67,7 @@ export const projectsController = new Elysia({ prefix: "/api", tags: ["项目管
     async ({ body, headers, set }) => {
       const actor = await getCurrentUser(headers.authorization)
       set.status = 201
-      return { success: true as const, data: await createProject(actor, body) }
+      return ok(await createProject(actor, body))
     },
     {
       body: CreateProjectBody,
@@ -86,7 +84,7 @@ export const projectsController = new Elysia({ prefix: "/api", tags: ["项目管
     "/projects/:id",
     async ({ params, headers }) => {
       const actor = await getCurrentUser(headers.authorization)
-      return { success: true as const, data: await getProject(actor, params.id) }
+      return ok(await getProject(actor, params.id))
     },
     {
       params: ProjectIdParam,
@@ -99,7 +97,7 @@ export const projectsController = new Elysia({ prefix: "/api", tags: ["项目管
     "/projects/:id",
     async ({ params, body, headers }) => {
       const actor = await getCurrentUser(headers.authorization)
-      return { success: true as const, data: await updateProject(actor, params.id, body) }
+      return ok(await updateProject(actor, params.id, body))
     },
     {
       params: ProjectIdParam,
@@ -117,7 +115,7 @@ export const projectsController = new Elysia({ prefix: "/api", tags: ["项目管
     async ({ params, headers }) => {
       const actor = await getCurrentUser(headers.authorization)
       await deleteProject(actor, params.id)
-      return { success: true as const, data: null }
+      return ok(null)
     },
     {
       params: ProjectIdParam,
@@ -130,10 +128,7 @@ export const projectsController = new Elysia({ prefix: "/api", tags: ["项目管
     "/projects/:id/owner",
     async ({ params, body, headers }) => {
       const actor = await getCurrentUser(headers.authorization)
-      return {
-        success: true as const,
-        data: await transferProjectOwner(actor, params.id, body.userId),
-      }
+      return ok(await transferProjectOwner(actor, params.id, body.userId))
     },
     {
       params: ProjectIdParam,
@@ -150,10 +145,7 @@ export const projectsController = new Elysia({ prefix: "/api", tags: ["项目管
     "/projects/:id/members",
     async ({ params, headers }) => {
       const actor = await getCurrentUser(headers.authorization)
-      return {
-        success: true as const,
-        data: { items: await listMembers(actor, params.id) },
-      }
+      return ok({ items: await listMembers(actor, params.id) })
     },
     {
       params: ProjectIdParam,
@@ -167,7 +159,7 @@ export const projectsController = new Elysia({ prefix: "/api", tags: ["项目管
     async ({ params, body, headers, set }) => {
       const actor = await getCurrentUser(headers.authorization)
       set.status = 201
-      return { success: true as const, data: await addMember(actor, params.id, body) }
+      return ok(await addMember(actor, params.id, body))
     },
     {
       params: ProjectIdParam,
@@ -181,10 +173,7 @@ export const projectsController = new Elysia({ prefix: "/api", tags: ["项目管
     "/projects/:id/members/:userId",
     async ({ params, body, headers }) => {
       const actor = await getCurrentUser(headers.authorization)
-      return {
-        success: true as const,
-        data: await updateMemberRole(actor, params.id, params.userId, body.role),
-      }
+      return ok(await updateMemberRole(actor, params.id, params.userId, body.role))
     },
     {
       params: ProjectMemberParam,
@@ -202,7 +191,7 @@ export const projectsController = new Elysia({ prefix: "/api", tags: ["项目管
     async ({ params, headers }) => {
       const actor = await getCurrentUser(headers.authorization)
       await removeMember(actor, params.id, params.userId)
-      return { success: true as const, data: null }
+      return ok(null)
     },
     {
       params: ProjectMemberParam,
@@ -218,12 +207,9 @@ export const projectsController = new Elysia({ prefix: "/api", tags: ["项目管
     "/projects/:id/modules",
     async ({ params, query, headers }) => {
       const actor = await getCurrentUser(headers.authorization)
-      return {
-        success: true as const,
-        data: {
-          items: await listModules(actor, params.id, query.includeArchived === "true"),
-        },
-      }
+      return ok({
+        items: await listModules(actor, params.id, query.includeArchived === "true"),
+      })
     },
     {
       params: ProjectIdParam,
@@ -241,7 +227,7 @@ export const projectsController = new Elysia({ prefix: "/api", tags: ["项目管
     async ({ params, body, headers, set }) => {
       const actor = await getCurrentUser(headers.authorization)
       set.status = 201
-      return { success: true as const, data: await createModule(actor, params.id, body) }
+      return ok(await createModule(actor, params.id, body))
     },
     {
       params: ProjectIdParam,
@@ -258,10 +244,7 @@ export const projectsController = new Elysia({ prefix: "/api", tags: ["项目管
     "/projects/:id/modules/:moduleId",
     async ({ params, body, headers }) => {
       const actor = await getCurrentUser(headers.authorization)
-      return {
-        success: true as const,
-        data: await updateModule(actor, params.id, params.moduleId, body),
-      }
+      return ok(await updateModule(actor, params.id, params.moduleId, body))
     },
     {
       params: ProjectModuleParam,
@@ -279,7 +262,7 @@ export const projectsController = new Elysia({ prefix: "/api", tags: ["项目管
     async ({ params, headers }) => {
       const actor = await getCurrentUser(headers.authorization)
       await deleteModule(actor, params.id, params.moduleId)
-      return { success: true as const, data: null }
+      return ok(null)
     },
     {
       params: ProjectModuleParam,

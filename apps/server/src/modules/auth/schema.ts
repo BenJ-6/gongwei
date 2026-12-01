@@ -1,4 +1,5 @@
 import { t } from "elysia"
+import { okSchema } from "../../common/response"
 import { UserSchema } from "../users/schema"
 
 export const RegisterBody = t.Object({
@@ -25,7 +26,4 @@ export const LoginData = t.Object({
   user: UserSchema,
 })
 
-export const LoginResponse = t.Object({
-  success: t.Literal(true),
-  data: LoginData,
-})
+export const LoginResponse = okSchema(LoginData)

@@ -1,4 +1,5 @@
 import { Elysia } from "elysia"
+import { ok } from "../../common/response"
 import {
   AuthHeaders,
   errorResponses,
@@ -14,7 +15,7 @@ export const authController = new Elysia({ prefix: "/api/auth", tags: ["认证"]
     "/register",
     async ({ body, set }) => {
       set.status = 201
-      return { success: true as const, data: await register(body) }
+      return ok(await register(body))
     },
     {
       body: RegisterBody,
@@ -28,7 +29,7 @@ export const authController = new Elysia({ prefix: "/api/auth", tags: ["认证"]
   )
   .post(
     "/login",
-    async ({ body }) => ({ success: true as const, data: await login(body) }),
+    async ({ body }) => ok(await login(body)),
     {
       body: LoginBody,
       response: { 200: LoginResponse, ...errorResponses },
@@ -41,10 +42,8 @@ export const authController = new Elysia({ prefix: "/api/auth", tags: ["认证"]
   )
   .get(
     "/me",
-    async ({ headers }) => ({
-      success: true as const,
-      data: toPublicUser(await getCurrentUser(headers.authorization)),
-    }),
+    async ({ headers }) =>
+      ok(toPublicUser(await getCurrentUser(headers.authorization))),
     {
       headers: AuthHeaders,
       response: { 200: UserResponse, ...errorResponses },
@@ -55,7 +54,7 @@ export const authController = new Elysia({ prefix: "/api/auth", tags: ["认证"]
     "/logout",
     async ({ headers }) => {
       await logout(headers.authorization)
-      return { success: true as const, data: null }
+      return ok(null)
     },
     {
       headers: AuthHeaders,

@@ -1,4 +1,5 @@
 import { t } from "elysia"
+import { okSchema } from "../../common/response"
 
 const Uuid = t.String({ format: "uuid" })
 const DateString = t.String({
@@ -150,37 +151,21 @@ export const ListModulesQuery = t.Object({
   includeArchived: t.Optional(t.Union([t.Literal("true"), t.Literal("false")])),
 })
 
-export const ProjectResponse = t.Object({
-  success: t.Literal(true),
-  data: ProjectSchema,
-})
+export const ProjectResponse = okSchema(ProjectSchema)
 
-export const ListProjectsResponse = t.Object({
-  success: t.Literal(true),
-  data: t.Object({
+export const ListProjectsResponse = okSchema(
+  t.Object({
     items: t.Array(ProjectSchema),
     total: t.Number({ description: "符合条件的总记录数" }),
     page: t.Number(),
     pageSize: t.Number(),
   }),
-})
+)
 
-export const MemberResponse = t.Object({
-  success: t.Literal(true),
-  data: MemberSchema,
-})
+export const MemberResponse = okSchema(MemberSchema)
 
-export const ListMembersResponse = t.Object({
-  success: t.Literal(true),
-  data: t.Object({ items: t.Array(MemberSchema) }),
-})
+export const ListMembersResponse = okSchema(t.Object({ items: t.Array(MemberSchema) }))
 
-export const ModuleResponse = t.Object({
-  success: t.Literal(true),
-  data: ModuleSchema,
-})
+export const ModuleResponse = okSchema(ModuleSchema)
 
-export const ListModulesResponse = t.Object({
-  success: t.Literal(true),
-  data: t.Object({ items: t.Array(ModuleSchema) }),
-})
+export const ListModulesResponse = okSchema(t.Object({ items: t.Array(ModuleSchema) }))

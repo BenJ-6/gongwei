@@ -6,6 +6,7 @@ import { HttpError } from "./common/http-error"
 import { getConnectionString } from "./db"
 import { migrate } from "./db/migrate"
 import { authController } from "./modules/auth/controller"
+import { planningController } from "./modules/planning/controller"
 import { projectsController } from "./modules/projects/controller"
 import { usersController } from "./modules/users/controller"
 import { workItemsController } from "./modules/work-items/controller"
@@ -27,6 +28,9 @@ const app = new Elysia()
   .use(
     openapi({
       path: "/openapi",
+      scalar: {
+        showDeveloperTools: "never",
+      },
       documentation: {
         info: {
           title: "Gongwei Server API",
@@ -57,6 +61,7 @@ const app = new Elysia()
           { name: "用户管理", description: "用户增删改查与状态管理" },
           { name: "项目管理", description: "项目、成员与模块，创建项目时初始化默认类型和状态" },
           { name: "工作项", description: "工作项、标签与变更记录" },
+          { name: "迭代与版本", description: "迭代规划、状态流转与版本发布" },
         ],
       },
     }),
@@ -130,6 +135,7 @@ const app = new Elysia()
   .use(usersController)
   .use(projectsController)
   .use(workItemsController)
+  .use(planningController)
 
 if (getConnectionString()) {
   try {
