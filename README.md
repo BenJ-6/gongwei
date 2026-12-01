@@ -9,6 +9,19 @@ This template should help get you started developing with Vue 3 and TypeScript i
 - `apps/admin`：Vue + Vite 后台管理系统（用户管理）。
 - `scripts`：版本同步与发版脚本，始终在仓库根目录运行。
 
+## 桌面端
+
+`apps/desktop` 以本地优先：待办与便签保存在本机 SQLite，**无需登录**即可使用。项目协作是可选的，登录后从后端读取项目、工作项、迭代、版本、成员与标签数据，包含项目列表、项目详情（看板/列表/筛选）、工作项编辑与活动记录、迭代与版本管理、成员与项目设置。
+
+账号由 `apps/admin` 后台管理系统创建，桌面端只提供登录入口，不提供注册、用户管理与其它管理员功能；未登录访问「项目」时会提示登录。
+
+```bash
+bun run dev:server   # 先启动后端，默认 3000 端口
+bun run dev          # 启动桌面端 Vite，默认 http://localhost:1420
+```
+
+默认连接 `http://localhost:3000`，可在登录弹窗的「服务器」或「系统设置 → 服务器与账号」中修改。桌面端 WebView 与 Vite 页面都属于跨域请求，后端 `apps/server/src/index.ts` 已统一放行 `Authorization` 头与常用方法的 CORS 预检。
+
 ## 后台管理系统
 
 `apps/admin` 使用后端现有的认证与用户管理接口，当前包含登录、首个管理员注册、用户列表（搜索/角色/状态筛选、分页）、创建/编辑用户、启停用户、删除用户和修改密码。非管理员登录后可只读查看用户列表。

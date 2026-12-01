@@ -1,0 +1,410 @@
+<script setup lang="ts">
+import { computed, ref, watch } from "vue";
+import { LoaderCircle, Trash2 } from "lucide-vue-next";
+import { AppModal } from "@/components/ui/modal";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { workItemApi } from "@/api";
+import { errorMessage } from "@/api/client";
+import type {
+  Activity,
+  WorkItem,
+  WorkItemCreateInput,
+  WorkItemPriority,
+  WorkItemWriteInput,
+} from "@/api/types";
+import { useWorkspaceStore } from "../store";
+import {
+  activityText,
+  formatDateTime,
+  memberName,
+  priorityOptions,
+  relativeTime,
+} from "../format";
+
+const props = defineProps<{
+  open: boolean;
+  item?: WorkItem | null;
+  defaultStatusId?: string;
+}>();
+
+const emit = defineEmits<{ close: []; saved: [item: WorkItem] }>();
+
+const store = useWorkspaceStore();
+
+const title = ref("");
+const description = ref("");
+const typeId = ref("");
+const statusId = ref("");
+const priority = ref<WorkItemPriority>("medium");
+const assigneeId = ref("");
+const sprintId = ref("");
+const releaseId = ref("");
+const moduleId = ref("");
+const startDate = ref("");
+const dueDate = ref("");
+const estimateHours = ref("");
+const selectedLabelIds = ref<string[]>([]);
+
+const saving = ref(false);
+const deleting = ref(false);
+const confirmDelete = ref(false);
+const error = ref<string | null>(null);
+const activities = ref<Activity[]>([]);
+const activitiesLoading = ref(false);
+
+const isEdit = computed(() => Boolean(props.item));
+const selectedType = computed(() => store.types.find((type) => type.id === typeId.value) ?? null);
+const statusOptions = computed(() =>
+  selectedType.value
+    ? [...selectedType.value.statuses].sort((a, b) => a.sortOrder - b.sortOrder)
+    : [],
+);
+
+function resetForm(): void {
+  const item = props.item;
+  error.value = null;
+  saving.value = false;
+  deleting.value = false;
+  confirmDelete.value = false;
+  activities.value = [];
+
+  if (item) {
+    title.value = item.title;
+    description.value = item.description ?? "";
+    typeId.value = item.typeId;
+    statusId.value = item.statusId;
+    priority.value = item.priority;
+    assigneeId.value = item.assigneeId ?? "";
+    sprintId.value = item.sprintId ?? "";
+    releaseId.value = item.releaseId ?? "";
+    moduleId.value = item.moduleId ?? "";
+    startDate.value = item.startDate?.slice(0, 10) ?? "";
+    dueDate.value = item.dueDate?.slice(0, 10) ?? "";
+    estimateHours.value = item.estimateHours === null ? "" : String(item.estimateHours);
+    selectedLabelIds.value = item.labels.map((label) => label.id);
+    void loadActivities(item);
+    return;
+  }
+
+  const firstType = store.types[0] ?? null;
+  title.value = "";
+  description.value = "";
+  typeId.value = firstType?.id ?? "";
+  priority.value = "medium";
+  assigneeId.value = "";
+  sprintId.value = store.filters.sprintId || "";
+  releaseId.value = "";
+  moduleId.value = store.filters.moduleId || "";
+  startDate.value = "";
+  dueDate.value = "";
+  estimateHours.value = "";
+  selectedLabelIds.value = [];
+
+  const allowed = firstType ? [...firstType.statuses].sort((a, b) => a.sortOrder - b.sortOrder) : [];
+  const preferred = props.defaultStatusId && allowed.some((s) => s.id === props.defaultStatusId)
+    ? props.defaultStatusId
+    : allowed.find((status) => status.isDefault)?.id ?? allowed[0]?.id ?? "";
+  statusId.value = preferred;
+}
+
+async function loadActivities(item: WorkItem): Promise<void> {
+  if (!store.projectId) return;
+  activitiesLoading.value = true;
+  try {
+    const result = await workItemApi.activities(store.projectId, item.id, 1, 30);
+    activities.value = result.items;
+  } catch {
+    activities.value = [];
+  } finally {
+    activitiesLoading.value = false;
+  }
+}
+
+watch(
+  () => props.open,
+  (open) => {
+    if (open) resetForm();
+  },
+);
+
+function onTypeChange(): void {
+  if (!statusOptions.value.some((status) => status.id === statusId.value)) {
+    statusId.value =
+      statusOptions.value.find((status) => status.isDefault)?.id ?? statusOptions.value[0]?.id ?? "";
+  }
+}
+
+function toggleLabel(id: string): void {
+  selectedLabelIds.value = selectedLabelIds.value.includes(id)
+    ? selectedLabelIds.value.filter((value) => value !== id)
+    : [...selectedLabelIds.value, id];
+}
+
+function buildCreate(): WorkItemCreateInput {
+  const payload: WorkItemCreateInput = {
+    typeId: typeId.value,
+    title: title.value.trim(),
+    priority: priority.value,
+    labelIds: [...selectedLabelIds.value],
+  };
+  if (statusId.value) payload.statusId = statusId.value;
+  if (description.value.trim()) payload.description = description.value.trim();
+  if (assigneeId.value) payload.assigneeId = assigneeId.value;
+  if (sprintId.value) payload.sprintId = sprintId.value;
+  if (releaseId.value) payload.releaseId = releaseId.value;
+  if (moduleId.value) payload.moduleId = moduleId.value;
+  if (startDate.value) payload.startDate = startDate.value;
+  if (dueDate.value) payload.dueDate = dueDate.value;
+  if (estimateHours.value.trim()) payload.estimateHours = Number(estimateHours.value);
+  return payload;
+}
+
+function buildUpdate(): WorkItemWriteInput {
+  return {
+    title: title.value.trim(),
+    description: description.value.trim() || null,
+    typeId: typeId.value,
+    statusId: statusId.value,
+    priority: priority.value,
+    assigneeId: assigneeId.value || null,
+    sprintId: sprintId.value || null,
+    releaseId: releaseId.value || null,
+    moduleId: moduleId.value || null,
+    startDate: startDate.value || null,
+    dueDate: dueDate.value || null,
+    estimateHours: estimateHours.value.trim() ? Number(estimateHours.value) : null,
+    labelIds: [...selectedLabelIds.value],
+  };
+}
+
+async function save(): Promise<void> {
+  error.value = null;
+  if (!title.value.trim()) {
+    error.value = "请填写标题";
+    return;
+  }
+  if (!typeId.value) {
+    error.value = "请选择类型";
+    return;
+  }
+  if (startDate.value && dueDate.value && dueDate.value < startDate.value) {
+    error.value = "截止日期不能早于开始日期";
+    return;
+  }
+
+  saving.value = true;
+  try {
+    const result = props.item
+      ? await store.updateItem(props.item.id, buildUpdate())
+      : await store.createItem(buildCreate());
+    emit("saved", result);
+    emit("close");
+  } catch (value) {
+    error.value = errorMessage(value, "保存工作项失败");
+  } finally {
+    saving.value = false;
+  }
+}
+
+async function remove(): Promise<void> {
+  if (!props.item) return;
+  if (!confirmDelete.value) {
+    confirmDelete.value = true;
+    return;
+  }
+  error.value = null;
+  deleting.value = true;
+  try {
+    await store.removeItem(props.item.id);
+    emit("close");
+  } catch (value) {
+    error.value = errorMessage(value, "删除工作项失败");
+    confirmDelete.value = false;
+  } finally {
+    deleting.value = false;
+  }
+}
+</script>
+
+<template>
+  <AppModal
+    :open="open"
+    :title="isEdit ? `${item?.key} · 编辑工作项` : '新建工作项'"
+    :description="isEdit ? `创建于 ${formatDateTime(item?.createdAt)}` : '选择类型后按项目配置的默认状态创建。'"
+    width="max-w-[720px]"
+    @close="emit('close')"
+  >
+    <form class="space-y-3.5" @submit.prevent="save">
+      <label class="block">
+        <span class="field-label">标题</span>
+        <Input v-model="title" placeholder="用一句话描述要做什么" maxlength="255" class="h-9" />
+      </label>
+
+      <label class="block">
+        <span class="field-label">描述</span>
+        <textarea
+          v-model="description"
+          class="field-textarea min-h-24"
+          maxlength="20000"
+          placeholder="补充背景、验收标准等（可选）"
+        />
+      </label>
+
+      <div class="grid gap-3.5 sm:grid-cols-2">
+        <label class="block">
+          <span class="field-label">类型</span>
+          <select v-model="typeId" class="field-select" @change="onTypeChange">
+            <option v-for="type in store.types" :key="type.id" :value="type.id">
+              {{ type.name }}
+            </option>
+          </select>
+        </label>
+
+        <label class="block">
+          <span class="field-label">状态</span>
+          <select v-model="statusId" class="field-select">
+            <option v-for="status in statusOptions" :key="status.id" :value="status.id">
+              {{ status.name }}
+            </option>
+          </select>
+        </label>
+
+        <label class="block">
+          <span class="field-label">优先级</span>
+          <select v-model="priority" class="field-select">
+            <option v-for="option in priorityOptions" :key="option.value" :value="option.value">
+              {{ option.label }}
+            </option>
+          </select>
+        </label>
+
+        <label class="block">
+          <span class="field-label">负责人</span>
+          <select v-model="assigneeId" class="field-select">
+            <option value="">未分配</option>
+            <option v-for="member in store.members" :key="member.userId" :value="member.userId">
+              {{ memberName(member) }}{{ member.role === "owner" ? "（负责人）" : "" }}
+            </option>
+          </select>
+        </label>
+
+        <label class="block">
+          <span class="field-label">迭代</span>
+          <select v-model="sprintId" class="field-select">
+            <option value="">不放入迭代</option>
+            <option v-for="sprint in store.sprints" :key="sprint.id" :value="sprint.id">
+              {{ sprint.name }}
+            </option>
+          </select>
+        </label>
+
+        <label class="block">
+          <span class="field-label">版本</span>
+          <select v-model="releaseId" class="field-select">
+            <option value="">不关联版本</option>
+            <option v-for="release in store.releases" :key="release.id" :value="release.id">
+              {{ release.name }}
+            </option>
+          </select>
+        </label>
+
+        <label class="block">
+          <span class="field-label">模块</span>
+          <select v-model="moduleId" class="field-select">
+            <option value="">不归属模块</option>
+            <option v-for="module in store.modules" :key="module.id" :value="module.id">
+              {{ module.name }}{{ module.isArchived ? "（已归档）" : "" }}
+            </option>
+          </select>
+        </label>
+
+        <label class="block">
+          <span class="field-label">预估工时（小时）</span>
+          <Input v-model="estimateHours" type="number" min="0" step="0.5" placeholder="可选" class="h-9" />
+        </label>
+
+        <label class="block">
+          <span class="field-label">开始日期</span>
+          <Input v-model="startDate" type="date" class="h-9" />
+        </label>
+
+        <label class="block">
+          <span class="field-label">截止日期</span>
+          <Input v-model="dueDate" type="date" class="h-9" />
+        </label>
+      </div>
+
+      <div>
+        <span class="field-label">标签</span>
+        <div v-if="store.labels.length" class="flex flex-wrap gap-1.5">
+          <button
+            v-for="label in store.labels"
+            :key="label.id"
+            type="button"
+            class="rounded-full border px-2.5 py-1 text-[11px] transition-colors"
+            :class="
+              selectedLabelIds.includes(label.id)
+                ? 'border-ring/70 bg-accent text-accent-foreground'
+                : 'border-border text-muted-foreground hover:bg-secondary hover:text-foreground'
+            "
+            :aria-pressed="selectedLabelIds.includes(label.id)"
+            @click="toggleLabel(label.id)"
+          >
+            <span class="mr-1 inline-block size-2 rounded-full" :style="{ backgroundColor: label.color }" />
+            {{ label.name }}
+          </button>
+        </div>
+        <p v-else class="text-[11px] text-muted-foreground">项目还没有标签，可在「设置」里创建。</p>
+      </div>
+
+      <p
+        v-if="error"
+        role="alert"
+        class="rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2 text-[11.5px] text-destructive"
+      >
+        {{ error }}
+      </p>
+
+      <section v-if="isEdit" class="rounded-xl border bg-surface-subtle p-3">
+        <h3 class="text-[11.5px] font-semibold text-foreground">活动记录</h3>
+        <p v-if="activitiesLoading" class="mt-2 text-[11px] text-muted-foreground">正在加载…</p>
+        <p v-else-if="!activities.length" class="mt-2 text-[11px] text-muted-foreground">暂无记录</p>
+        <ul v-else class="mt-2 space-y-2">
+          <li v-for="activity in activities" :key="activity.id" class="flex gap-2 text-[11px] leading-relaxed">
+            <span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary/50" aria-hidden="true" />
+            <div class="min-w-0">
+              <p class="text-foreground">
+                <strong class="font-medium">{{ activity.actorName ?? "系统" }}</strong>
+                {{ activityText(activity) }}
+              </p>
+              <p class="text-[10.5px] text-muted-foreground" :title="formatDateTime(activity.createdAt)">
+                {{ relativeTime(activity.createdAt) }}
+              </p>
+            </div>
+          </li>
+        </ul>
+      </section>
+    </form>
+
+    <template #footer>
+      <Button
+        v-if="isEdit"
+        variant="ghost"
+        size="sm"
+        class="mr-auto gap-1.5 text-muted-foreground hover:bg-danger-hover hover:text-danger-hover-foreground"
+        :disabled="saving || deleting"
+        @click="remove"
+      >
+        <LoaderCircle v-if="deleting" class="size-3.5 animate-spin" aria-hidden="true" />
+        <Trash2 v-else class="size-3.5" aria-hidden="true" />
+        {{ confirmDelete ? "再次点击确认删除" : "删除" }}
+      </Button>
+      <Button variant="ghost" size="sm" @click="emit('close')">取消</Button>
+      <Button size="sm" class="gap-2" :disabled="saving || deleting" @click="save">
+        <LoaderCircle v-if="saving" class="size-3.5 animate-spin" aria-hidden="true" />
+        {{ isEdit ? "保存修改" : "创建工作项" }}
+      </Button>
+    </template>
+  </AppModal>
+</template>

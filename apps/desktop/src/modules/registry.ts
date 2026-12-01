@@ -1,10 +1,17 @@
 import { defineAsyncComponent } from "vue";
-import { CalendarDays, ListTodo, NotebookPen, Settings2 } from "lucide-vue-next";
+import { Boxes, CalendarDays, ListTodo, NotebookPen, Settings2 } from "lucide-vue-next";
 import type { WorkbenchModule } from "./types";
 import { useNoteStore } from "./notes/store";
 import { useTodoStore } from "./todo/store";
 
 export const modules: WorkbenchModule[] = [
+  {
+    key: "projects",
+    name: "项目",
+    group: "协作",
+    icon: Boxes,
+    component: defineAsyncComponent(() => import("./projects/ProjectsView.vue")),
+  },
   {
     key: "todo",
     name: "待办清单",
@@ -32,4 +39,4 @@ export const modules: WorkbenchModule[] = [
   },
 ];
 
-export const moduleGroups = ["日常"];
+export const moduleGroups = ["日常", "协作"];

@@ -1,19 +1,33 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import AppSidebar from "@/components/layout/AppSidebar.vue";
 import TitleBar from "@/components/layout/TitleBar.vue";
+import LoginDialog from "@/modules/auth/LoginDialog.vue";
 import { isTauri } from "@/lib/env";
 import { useUpdate } from "@/lib/update";
 import { modules } from "@/modules/registry";
+import { useAuthStore } from "@/stores/auth";
 
-const activeKey = ref("todo");
+const ACTIVE_MODULE_KEY = "gongwei:desktop:active-module";
+
+const auth = useAuthStore();
+
+const savedKey = localStorage.getItem(ACTIVE_MODULE_KEY);
+const activeKey = ref(
+  modules.some((item) => item.key === savedKey && item.showInNav !== false) ? savedKey! : "todo",
+);
 const activeModule = computed(
   () => modules.find((item) => item.key === activeKey.value) ?? modules[0],
 );
 
+watch(activeKey, (value) => localStorage.setItem(ACTIVE_MODULE_KEY, value));
+
 const { checkForUpdate } = useUpdate();
 
 onMounted(() => {
+  // 登录是可选的：先在游客状态下进入工作台，再静默恢复此前的登录态
+  void auth.restore();
+
   if (!isTauri) {
     return;
   }
@@ -41,6 +55,8 @@ onMounted(() => {
         </KeepAlive>
       </main>
     </div>
+
+    <LoginDialog />
   </div>
 </template>
 

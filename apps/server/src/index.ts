@@ -14,6 +14,20 @@ import { workItemsController } from "./modules/work-items/controller"
 const port = Number(process.env.PORT ?? 3000)
 
 const app = new Elysia()
+  // 桌面端（Tauri WebView）与后台是同源之外的前端，需要显式放行跨域请求。
+  .onRequest(({ request, set }) => {
+    const origin = request.headers.get("origin")
+    if (origin) {
+      set.headers["access-control-allow-origin"] = origin
+      set.headers["access-control-allow-methods"] = "GET,POST,PATCH,DELETE,OPTIONS"
+      set.headers["access-control-allow-headers"] = "Authorization, Content-Type"
+      set.headers["access-control-max-age"] = "86400"
+      set.headers.vary = "Origin"
+    }
+    if (request.method === "OPTIONS") {
+      return new Response(null, { status: 204 })
+    }
+  })
   .use(
     logixlysia({
       config: {
