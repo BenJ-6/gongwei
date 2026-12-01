@@ -1,4 +1,5 @@
 import { and, count, desc, eq, ilike, or } from "drizzle-orm"
+import { getDbErrorCode } from "../../common/db-error"
 import { HttpError } from "../../common/http-error"
 import { getDb } from "../../db"
 import { users, USER_ROLES, USER_STATUSES, type NewUserRow, type UserRow } from "../../db/schema"
@@ -108,12 +109,7 @@ export async function countUsers(): Promise<number> {
 }
 
 function isUniqueViolation(error: unknown): boolean {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    (error as { code?: string }).code === "23505"
-  )
+  return getDbErrorCode(error) === "23505"
 }
 
 export interface CreateUserInput {
