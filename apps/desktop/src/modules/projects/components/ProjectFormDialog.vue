@@ -4,6 +4,7 @@ import { LoaderCircle } from "lucide-vue-next";
 import { AppModal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/date-picker";
 import {
   Select,
   SelectContent,
@@ -29,8 +30,8 @@ const name = ref("");
 const description = ref("");
 const visibility = ref<ProjectVisibility>("private");
 const status = ref<ProjectStatus>("planning");
-const startDate = ref("");
-const endDate = ref("");
+const startDate = ref<string | null>(null);
+const endDate = ref<string | null>(null);
 const saving = ref(false);
 const error = ref<string | null>(null);
 
@@ -46,8 +47,8 @@ watch(
     description.value = project?.description ?? "";
     visibility.value = project?.visibility ?? "private";
     status.value = project?.status ?? "planning";
-    startDate.value = project?.startDate?.slice(0, 10) ?? "";
-    endDate.value = project?.endDate?.slice(0, 10) ?? "";
+    startDate.value = project?.startDate?.slice(0, 10) ?? null;
+    endDate.value = project?.endDate?.slice(0, 10) ?? null;
   },
 );
 
@@ -164,11 +165,11 @@ function buildUpdate(): UpdateProjectInput {
         <div v-else class="hidden sm:block" />
         <label class="block">
           <span class="field-label">开始日期</span>
-          <Input v-model="startDate" type="date" class="h-9" />
+          <DatePicker v-model="startDate" class="w-full" :max="endDate" />
         </label>
         <label class="block">
           <span class="field-label">结束日期</span>
-          <Input v-model="endDate" type="date" class="h-9" />
+          <DatePicker v-model="endDate" class="w-full" :min="startDate" />
         </label>
       </div>
 

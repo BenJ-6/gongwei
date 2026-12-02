@@ -5,6 +5,7 @@ import { AppModal } from "@/components/ui/modal";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/date-picker";
 import { errorMessage } from "@/api/client";
 import type { Release } from "@/api/types";
 import { formatDate, pillStyle, releaseStatusMeta } from "../format";
@@ -18,7 +19,7 @@ const dialogOpen = ref(false);
 const editing = ref<Release | null>(null);
 const name = ref("");
 const description = ref("");
-const releaseDate = ref("");
+const releaseDate = ref<string | null>(null);
 const saving = ref(false);
 const error = ref<string | null>(null);
 const actionError = ref<string | null>(null);
@@ -29,7 +30,7 @@ function openDialog(release?: Release): void {
   editing.value = release ?? null;
   name.value = release?.name ?? "";
   description.value = release?.description ?? "";
-  releaseDate.value = release?.releaseDate?.slice(0, 10) ?? "";
+  releaseDate.value = release?.releaseDate?.slice(0, 10) ?? null;
   error.value = null;
   dialogOpen.value = true;
 }
@@ -223,7 +224,7 @@ async function remove(release: Release): Promise<void> {
         </label>
         <label class="block">
           <span class="field-label">发布日期</span>
-          <Input v-model="releaseDate" type="date" class="h-9" />
+          <DatePicker v-model="releaseDate" class="w-full" clearable />
         </label>
         <p
           v-if="error"

@@ -11,7 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import TodoDatePicker from "./TodoDatePicker.vue";
+import { DatePicker } from "@/components/ui/date-picker";
 import { useTodoStore } from "../store";
 import type { Priority } from "../types";
 
@@ -90,7 +90,14 @@ defineExpose({ focusTitle });
           </SelectContent>
         </Select>
 
-        <TodoDatePicker v-model="due" placeholder="截止日期" clearable class="w-full" />
+        <DatePicker
+          v-model="due"
+          variant="secondary"
+          format="short"
+          placeholder="截止日期"
+          clearable
+          class="w-full"
+        />
 
         <Button type="submit" class="col-span-2 h-9 gap-1.5 px-3.5 text-[13px] md:col-span-1">
           添加<CornerDownLeft class="size-3.5" aria-hidden="true" />

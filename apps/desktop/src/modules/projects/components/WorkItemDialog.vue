@@ -4,6 +4,7 @@ import { LoaderCircle, Trash2 } from "lucide-vue-next";
 import { AppModal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/date-picker";
 import {
   Select,
   SelectContent,
@@ -48,8 +49,8 @@ const assigneeId = ref("");
 const sprintId = ref("");
 const releaseId = ref("");
 const moduleId = ref("");
-const startDate = ref("");
-const dueDate = ref("");
+const startDate = ref<string | null>(null);
+const dueDate = ref<string | null>(null);
 const estimateHours = ref("");
 const selectedLabelIds = ref<string[]>([]);
 
@@ -104,8 +105,8 @@ function resetForm(): void {
     sprintId.value = item.sprintId ?? "";
     releaseId.value = item.releaseId ?? "";
     moduleId.value = item.moduleId ?? "";
-    startDate.value = item.startDate?.slice(0, 10) ?? "";
-    dueDate.value = item.dueDate?.slice(0, 10) ?? "";
+    startDate.value = item.startDate?.slice(0, 10) ?? null;
+    dueDate.value = item.dueDate?.slice(0, 10) ?? null;
     estimateHours.value = item.estimateHours === null ? "" : String(item.estimateHours);
     selectedLabelIds.value = item.labels.map((label) => label.id);
     void loadActivities(item);
@@ -121,8 +122,8 @@ function resetForm(): void {
   sprintId.value = store.filters.sprintId || "";
   releaseId.value = "";
   moduleId.value = store.filters.moduleId || "";
-  startDate.value = "";
-  dueDate.value = "";
+  startDate.value = null;
+  dueDate.value = null;
   estimateHours.value = "";
   selectedLabelIds.value = [];
 
@@ -386,12 +387,12 @@ async function remove(): Promise<void> {
 
         <label class="block">
           <span class="field-label">开始日期</span>
-          <Input v-model="startDate" type="date" class="h-9" />
+          <DatePicker v-model="startDate" class="w-full" clearable :max="dueDate" />
         </label>
 
         <label class="block">
           <span class="field-label">截止日期</span>
-          <Input v-model="dueDate" type="date" class="h-9" />
+          <DatePicker v-model="dueDate" class="w-full" clearable :min="startDate" />
         </label>
       </div>
 

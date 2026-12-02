@@ -15,6 +15,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/date-picker";
 import {
   Select,
   SelectContent,
@@ -35,8 +36,8 @@ const name = ref("");
 const description = ref("");
 const visibility = ref<ProjectVisibility>("private");
 const status = ref<ProjectStatus>("planning");
-const startDate = ref("");
-const endDate = ref("");
+const startDate = ref<string | null>(null);
+const endDate = ref<string | null>(null);
 const saving = ref(false);
 const formError = ref<string | null>(null);
 const actionError = ref<string | null>(null);
@@ -49,8 +50,8 @@ watch(
     description.value = project.description ?? "";
     visibility.value = project.visibility;
     status.value = project.status;
-    startDate.value = project.startDate?.slice(0, 10) ?? "";
-    endDate.value = project.endDate?.slice(0, 10) ?? "";
+    startDate.value = project.startDate?.slice(0, 10) ?? null;
+    endDate.value = project.endDate?.slice(0, 10) ?? null;
   },
   { immediate: true },
 );
@@ -396,11 +397,11 @@ async function deleteProject(): Promise<void> {
         </label>
         <label class="block">
           <span class="field-label">开始日期</span>
-          <Input v-model="startDate" type="date" class="h-9" :disabled="!store.canManage" />
+          <DatePicker v-model="startDate" class="w-full" :max="endDate" :disabled="!store.canManage" />
         </label>
         <label class="block">
           <span class="field-label">结束日期</span>
-          <Input v-model="endDate" type="date" class="h-9" :disabled="!store.canManage" />
+          <DatePicker v-model="endDate" class="w-full" :min="startDate" :disabled="!store.canManage" />
         </label>
 
         <p

@@ -5,6 +5,7 @@ import { AppModal } from "@/components/ui/modal";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/date-picker";
 import { errorMessage } from "@/api/client";
 import type { Sprint } from "@/api/types";
 import { formatDate, pillStyle, sprintStatusMeta } from "../format";
@@ -18,8 +19,8 @@ const dialogOpen = ref(false);
 const editing = ref<Sprint | null>(null);
 const name = ref("");
 const goal = ref("");
-const startDate = ref("");
-const endDate = ref("");
+const startDate = ref<string | null>(null);
+const endDate = ref<string | null>(null);
 const saving = ref(false);
 const error = ref<string | null>(null);
 const actionError = ref<string | null>(null);
@@ -30,8 +31,8 @@ function openDialog(sprint?: Sprint): void {
   editing.value = sprint ?? null;
   name.value = sprint?.name ?? "";
   goal.value = sprint?.goal ?? "";
-  startDate.value = sprint?.startDate?.slice(0, 10) ?? "";
-  endDate.value = sprint?.endDate?.slice(0, 10) ?? "";
+  startDate.value = sprint?.startDate?.slice(0, 10) ?? null;
+  endDate.value = sprint?.endDate?.slice(0, 10) ?? null;
   error.value = null;
   dialogOpen.value = true;
 }
@@ -236,11 +237,11 @@ function progress(sprint: Sprint): number {
         <div class="grid grid-cols-2 gap-3.5">
           <label class="block">
             <span class="field-label">开始日期</span>
-            <Input v-model="startDate" type="date" class="h-9" />
+            <DatePicker v-model="startDate" class="w-full" clearable :max="endDate" />
           </label>
           <label class="block">
             <span class="field-label">结束日期</span>
-            <Input v-model="endDate" type="date" class="h-9" />
+            <DatePicker v-model="endDate" class="w-full" clearable :min="startDate" />
           </label>
         </div>
         <p

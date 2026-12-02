@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
-import { shortDate } from "../domain";
 
 const props = withDefaults(
   defineProps<{
@@ -16,17 +15,29 @@ const props = withDefaults(
     max?: string | null;
     min?: string | null;
     clearable?: boolean;
+    disabled?: boolean;
+    format?: "iso" | "short";
+    variant?: "outline" | "secondary";
     align?: "start" | "center" | "end";
     class?: HTMLAttributes["class"];
   }>(),
-  { placeholder: "选择日期", max: null, min: null, clearable: false, align: "start" },
+  {
+    placeholder: "选择日期",
+    max: null,
+    min: null,
+    clearable: false,
+    disabled: false,
+    format: "iso",
+    variant: "outline",
+    align: "start",
+  },
 );
 
 const emit = defineEmits<{ "update:modelValue": [value: string | null] }>();
 
 const open = ref(false);
 
-function parse(value: string | null): DateValue | undefined {
+function parse(value: string | null | undefined): DateValue | undefined {
   if (!value) return undefined;
   try {
     return parseDate(value);
@@ -38,8 +49,15 @@ function parse(value: string | null): DateValue | undefined {
 const selected = computed(() => parse(props.modelValue));
 const maxValue = computed(() => parse(props.max));
 const minValue = computed(() => parse(props.min));
-const label = computed(() => (props.modelValue ? shortDate(props.modelValue) : props.placeholder));
 const initialMonth = computed(() => selected.value ?? today(getLocalTimeZone()));
+const label = computed(() => {
+  if (!props.modelValue) return props.placeholder;
+  if (props.format === "short") {
+    const [, month, day] = props.modelValue.split("-").map(Number);
+    return `${month} 月 ${day} 日`;
+  }
+  return props.modelValue;
+});
 
 function onSelect(value: DateValue | undefined): void {
   emit("update:modelValue", value ? value.toString() : null);
@@ -54,10 +72,11 @@ function onSelect(value: DateValue | undefined): void {
         <Button
           type="button"
           variant="outline"
-          size="sm"
+          :disabled="props.disabled"
           :class="
             cn(
-              'h-9 min-w-0 flex-1 justify-start gap-1.5 border-border bg-secondary px-2.5 text-xs font-normal shadow-none hover:bg-accent/60',
+              'h-9 min-w-0 flex-1 justify-start gap-1.5 px-3 text-sm font-normal',
+              props.variant === 'secondary' && 'border-border bg-secondary px-2.5 text-xs shadow-none hover:bg-accent/60',
               !modelValue && 'text-muted-foreground',
             )
           "
@@ -72,6 +91,7 @@ function onSelect(value: DateValue | undefined): void {
           :model-value="selected"
           :max-value="maxValue"
           :min-value="minValue"
+          :disabled="props.disabled"
           locale="zh-CN"
           @update:model-value="onSelect"
         />
@@ -79,7 +99,7 @@ function onSelect(value: DateValue | undefined): void {
     </Popover>
 
     <Button
-      v-if="clearable && modelValue"
+      v-if="clearable && modelValue && !disabled"
       type="button"
       variant="ghost"
       size="icon"
