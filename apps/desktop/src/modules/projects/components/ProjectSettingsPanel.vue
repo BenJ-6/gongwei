@@ -15,6 +15,13 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { errorMessage } from "@/api/client";
 import type { ProjectModule, ProjectStatus, ProjectVisibility } from "@/api/types";
 import { formatDate, memberName, projectStatusOptions, visibilityLabels } from "../format";
@@ -178,6 +185,24 @@ const editModuleName = ref("");
 const editModuleParentId = ref("");
 const editModuleOwnerId = ref("");
 const modulePendingId = ref<string | null>(null);
+
+const NONE = "__none__";
+const moduleParentSelect = computed<string>({
+  get: () => moduleParentId.value || NONE,
+  set: (value) => { moduleParentId.value = value === NONE ? "" : value; },
+});
+const moduleOwnerSelect = computed<string>({
+  get: () => moduleOwnerId.value || NONE,
+  set: (value) => { moduleOwnerId.value = value === NONE ? "" : value; },
+});
+const editModuleParentSelect = computed<string>({
+  get: () => editModuleParentId.value || NONE,
+  set: (value) => { editModuleParentId.value = value === NONE ? "" : value; },
+});
+const editModuleOwnerSelect = computed<string>({
+  get: () => editModuleOwnerId.value || NONE,
+  set: (value) => { editModuleOwnerId.value = value === NONE ? "" : value; },
+});
 const confirmModuleId = ref<string | null>(null);
 
 function moduleOwnerName(ownerId: string | null): string {
@@ -345,17 +370,29 @@ async function deleteProject(): Promise<void> {
         </label>
         <label class="block">
           <span class="field-label">状态</span>
-          <select v-model="status" class="field-select" :disabled="!store.canManage">
-            <option v-for="item in projectStatusOptions" :key="item.value" :value="item.value">
-              {{ item.label }}
-            </option>
-          </select>
+          <Select v-model="status" :disabled="!store.canManage">
+            <SelectTrigger class="w-full bg-card">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem v-for="item in projectStatusOptions" :key="item.value" :value="item.value">
+                {{ item.label }}
+              </SelectItem>
+            </SelectContent>
+          </Select>
         </label>
         <label class="block">
           <span class="field-label">可见性</span>
-          <select v-model="visibility" class="field-select" :disabled="!store.canManage">
-            <option v-for="(label, value) in visibilityLabels" :key="value" :value="value">{{ label }}</option>
-          </select>
+          <Select v-model="visibility" :disabled="!store.canManage">
+            <SelectTrigger class="w-full bg-card">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem v-for="(label, value) in visibilityLabels" :key="value" :value="value">
+                {{ label }}
+              </SelectItem>
+            </SelectContent>
+          </Select>
         </label>
         <label class="block">
           <span class="field-label">开始日期</span>
@@ -464,18 +501,28 @@ async function deleteProject(): Promise<void> {
           <div class="flex items-center gap-2">
             <template v-if="editingModuleId === row.module.id">
               <Input v-model="editModuleName" maxlength="64" class="h-7 flex-1 text-xs" />
-              <select v-model="editModuleParentId" class="field-select h-7 w-32 text-[11px]" aria-label="父模块">
-                <option value="">顶层模块</option>
-                <option v-for="option in editParentOptions" :key="option.module.id" :value="option.module.id">
-                  {{ "—".repeat(option.level) }} {{ option.module.name }}
-                </option>
-              </select>
-              <select v-model="editModuleOwnerId" class="field-select h-7 w-28 text-[11px]" aria-label="模块负责人">
-                <option value="">无负责人</option>
-                <option v-for="member in store.members" :key="member.userId" :value="member.userId">
-                  {{ memberName(member) }}
-                </option>
-              </select>
+              <Select v-model="editModuleParentSelect">
+                <SelectTrigger size="sm" class="w-32 bg-card text-[11px]" aria-label="父模块">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem :value="NONE">顶层模块</SelectItem>
+                  <SelectItem v-for="option in editParentOptions" :key="option.module.id" :value="option.module.id">
+                    {{ "—".repeat(option.level) }} {{ option.module.name }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+              <Select v-model="editModuleOwnerSelect">
+                <SelectTrigger size="sm" class="w-28 bg-card text-[11px]" aria-label="模块负责人">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem :value="NONE">无负责人</SelectItem>
+                  <SelectItem v-for="member in store.members" :key="member.userId" :value="member.userId">
+                    {{ memberName(member) }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
               <Button size="sm" class="h-7 px-2 text-[10.5px]" :disabled="modulePendingId === row.module.id" @click="saveModule(row.module.id)">
                 保存
               </Button>
@@ -529,18 +576,28 @@ async function deleteProject(): Promise<void> {
 
       <form v-if="store.canManage" class="mt-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_140px_140px_auto]" @submit.prevent="createModule">
         <Input v-model="moduleName" placeholder="新模块名称" maxlength="64" class="h-8 text-xs" />
-        <select v-model="moduleParentId" class="field-select h-8 text-[11px]" aria-label="父模块">
-          <option value="">顶层模块</option>
-          <option v-for="row in moduleRows" :key="row.module.id" :value="row.module.id">
-            {{ "—".repeat(row.level) }} {{ row.module.name }}
-          </option>
-        </select>
-        <select v-model="moduleOwnerId" class="field-select h-8 text-[11px]" aria-label="模块负责人">
-          <option value="">无负责人</option>
-          <option v-for="member in store.members" :key="member.userId" :value="member.userId">
-            {{ memberName(member) }}
-          </option>
-        </select>
+        <Select v-model="moduleParentSelect">
+          <SelectTrigger size="sm" class="w-full bg-card text-[11px]" aria-label="父模块">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem :value="NONE">顶层模块</SelectItem>
+            <SelectItem v-for="row in moduleRows" :key="row.module.id" :value="row.module.id">
+              {{ "—".repeat(row.level) }} {{ row.module.name }}
+            </SelectItem>
+          </SelectContent>
+        </Select>
+        <Select v-model="moduleOwnerSelect">
+          <SelectTrigger size="sm" class="w-full bg-card text-[11px]" aria-label="模块负责人">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem :value="NONE">无负责人</SelectItem>
+            <SelectItem v-for="member in store.members" :key="member.userId" :value="member.userId">
+              {{ memberName(member) }}
+            </SelectItem>
+          </SelectContent>
+        </Select>
         <Button type="submit" size="sm" class="h-8 gap-1 text-[11px]" :disabled="moduleSaving">
           <LoaderCircle v-if="moduleSaving" class="size-3 animate-spin" aria-hidden="true" />
           <Plus v-else class="size-3" aria-hidden="true" />

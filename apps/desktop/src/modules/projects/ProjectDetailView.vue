@@ -14,7 +14,14 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { WorkItem } from "@/api/types";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import type { WorkItem, WorkItemPriority } from "@/api/types";
 import { useAuthStore } from "@/stores/auth";
 import MembersPanel from "./components/MembersPanel.vue";
 import ProjectSettingsPanel from "./components/ProjectSettingsPanel.vue";
@@ -50,6 +57,43 @@ const defaultStatusId = ref<string | undefined>(undefined);
 const refreshing = ref(false);
 
 const project = computed(() => store.project);
+
+const ALL = "__all__";
+const typeFilter = computed<string>({
+  get: () => store.filters.typeId || ALL,
+  set: (value) => {
+    store.filters.typeId = value === ALL ? "" : value;
+    applyFilter();
+  },
+});
+const statusFilter = computed<string>({
+  get: () => store.filters.statusId || ALL,
+  set: (value) => {
+    store.filters.statusId = value === ALL ? "" : value;
+    applyFilter();
+  },
+});
+const assigneeFilter = computed<string>({
+  get: () => store.filters.assigneeId || ALL,
+  set: (value) => {
+    store.filters.assigneeId = value === ALL ? "" : value;
+    applyFilter();
+  },
+});
+const sprintFilter = computed<string>({
+  get: () => store.filters.sprintId || ALL,
+  set: (value) => {
+    store.filters.sprintId = value === ALL ? "" : value;
+    applyFilter();
+  },
+});
+const priorityFilter = computed<string>({
+  get: () => store.filters.priority || ALL,
+  set: (value) => {
+    store.filters.priority = (value === ALL ? "" : value) as WorkItemPriority | "";
+    applyFilter();
+  },
+});
 
 const tabs = computed(() => [
   { key: "items" as TabKey, label: "工作项", count: store.itemTotal },
@@ -259,34 +303,65 @@ function onDeleted(): void {
                 />
               </div>
 
-              <select v-model="store.filters.typeId" class="field-select h-8.5 w-24 text-xs" aria-label="按类型筛选" @change="applyFilter">
-                <option value="">全部类型</option>
-                <option v-for="type in store.types" :key="type.id" :value="type.id">{{ type.name }}</option>
-              </select>
+              <Select v-model="typeFilter">
+                <SelectTrigger size="sm" class="w-24 bg-card text-xs" aria-label="按类型筛选">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem :value="ALL">全部类型</SelectItem>
+                  <SelectItem v-for="type in store.types" :key="type.id" :value="type.id">
+                    {{ type.name }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
 
-              <select v-model="store.filters.statusId" class="field-select h-8.5 w-24 text-xs" aria-label="按状态筛选" @change="applyFilter">
-                <option value="">全部状态</option>
-                <option v-for="status in store.statuses" :key="status.id" :value="status.id">{{ status.name }}</option>
-              </select>
+              <Select v-model="statusFilter">
+                <SelectTrigger size="sm" class="w-24 bg-card text-xs" aria-label="按状态筛选">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem :value="ALL">全部状态</SelectItem>
+                  <SelectItem v-for="status in store.statuses" :key="status.id" :value="status.id">
+                    {{ status.name }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
 
-              <select v-model="store.filters.assigneeId" class="field-select h-8.5 w-28 text-xs" aria-label="按负责人筛选" @change="applyFilter">
-                <option value="">全部负责人</option>
-                <option v-for="member in store.members" :key="member.userId" :value="member.userId">
-                  {{ memberName(member) }}
-                </option>
-              </select>
+              <Select v-model="assigneeFilter">
+                <SelectTrigger size="sm" class="w-28 bg-card text-xs" aria-label="按负责人筛选">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem :value="ALL">全部负责人</SelectItem>
+                  <SelectItem v-for="member in store.members" :key="member.userId" :value="member.userId">
+                    {{ memberName(member) }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
 
-              <select v-model="store.filters.sprintId" class="field-select h-8.5 w-24 text-xs" aria-label="按迭代筛选" @change="applyFilter">
-                <option value="">全部迭代</option>
-                <option v-for="sprint in store.sprints" :key="sprint.id" :value="sprint.id">{{ sprint.name }}</option>
-              </select>
+              <Select v-model="sprintFilter">
+                <SelectTrigger size="sm" class="w-24 bg-card text-xs" aria-label="按迭代筛选">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem :value="ALL">全部迭代</SelectItem>
+                  <SelectItem v-for="sprint in store.sprints" :key="sprint.id" :value="sprint.id">
+                    {{ sprint.name }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
 
-              <select v-model="store.filters.priority" class="field-select h-8.5 w-22 text-xs" aria-label="按优先级筛选" @change="applyFilter">
-                <option value="">优先级</option>
-                <option v-for="option in priorityOptions" :key="option.value" :value="option.value">
-                  {{ option.label }}
-                </option>
-              </select>
+              <Select v-model="priorityFilter">
+                <SelectTrigger size="sm" class="w-22 bg-card text-xs" aria-label="按优先级筛选">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem :value="ALL">优先级</SelectItem>
+                  <SelectItem v-for="option in priorityOptions" :key="option.value" :value="option.value">
+                    {{ option.label }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
 
               <Button v-if="store.hasFilters" size="sm" variant="ghost" class="h-8.5 px-2 text-xs" @click="resetFilters">
                 清除筛选

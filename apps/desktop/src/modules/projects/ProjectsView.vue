@@ -13,6 +13,13 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { projectApi } from "@/api";
 import { errorMessage } from "@/api/client";
 import type { Project, ProjectStatus } from "@/api/types";
@@ -36,6 +43,14 @@ const page = ref(1);
 const pageSize = 12;
 const keyword = ref("");
 const status = ref<"" | ProjectStatus>("");
+const ALL_STATUSES = "__all__";
+const statusSelect = computed<string>({
+  get: () => status.value || ALL_STATUSES,
+  set: (value) => {
+    status.value = value === ALL_STATUSES ? "" : (value as ProjectStatus);
+    reloadFirstPage();
+  },
+});
 const loading = ref(false);
 const error = ref<string | null>(null);
 
@@ -186,17 +201,17 @@ watch(
           </div>
 
           <div v-if="auth.isAuthenticated" class="flex flex-wrap items-center gap-2">
-            <select
-              v-model="status"
-              class="field-select h-8.5 w-32 text-xs"
-              aria-label="按状态筛选"
-              @change="reloadFirstPage"
-            >
-              <option value="">全部状态</option>
-              <option v-for="item in projectStatusOptions" :key="item.value" :value="item.value">
-                {{ item.label }}
-              </option>
-            </select>
+            <Select v-model="statusSelect">
+              <SelectTrigger size="sm" class="w-32 bg-card text-xs" aria-label="按状态筛选">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem :value="ALL_STATUSES">全部状态</SelectItem>
+                <SelectItem v-for="item in projectStatusOptions" :key="item.value" :value="item.value">
+                  {{ item.label }}
+                </SelectItem>
+              </SelectContent>
+            </Select>
             <div class="relative w-52 sm:hidden">
               <Search
                 class="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"

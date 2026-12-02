@@ -4,6 +4,13 @@ import { LoaderCircle, Trash2 } from "lucide-vue-next";
 import { AppModal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { workItemApi } from "@/api";
 import { errorMessage } from "@/api/client";
 import type {
@@ -60,6 +67,24 @@ const statusOptions = computed(() =>
     ? [...selectedType.value.statuses].sort((a, b) => a.sortOrder - b.sortOrder)
     : [],
 );
+
+const NONE = "__none__";
+const assigneeSelect = computed<string>({
+  get: () => assigneeId.value || NONE,
+  set: (value) => { assigneeId.value = value === NONE ? "" : value; },
+});
+const sprintSelect = computed<string>({
+  get: () => sprintId.value || NONE,
+  set: (value) => { sprintId.value = value === NONE ? "" : value; },
+});
+const releaseSelect = computed<string>({
+  get: () => releaseId.value || NONE,
+  set: (value) => { releaseId.value = value === NONE ? "" : value; },
+});
+const moduleSelect = computed<string>({
+  get: () => moduleId.value || NONE,
+  set: (value) => { moduleId.value = value === NONE ? "" : value; },
+});
 
 function resetForm(): void {
   const item = props.item;
@@ -254,69 +279,104 @@ async function remove(): Promise<void> {
       <div class="grid gap-3.5 sm:grid-cols-2">
         <label class="block">
           <span class="field-label">类型</span>
-          <select v-model="typeId" class="field-select" @change="onTypeChange">
-            <option v-for="type in store.types" :key="type.id" :value="type.id">
-              {{ type.name }}
-            </option>
-          </select>
+          <Select v-model="typeId" @update:model-value="onTypeChange">
+            <SelectTrigger class="w-full bg-card">
+              <SelectValue placeholder="请选择类型" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem v-for="type in store.types" :key="type.id" :value="type.id">
+                {{ type.name }}
+              </SelectItem>
+            </SelectContent>
+          </Select>
         </label>
 
         <label class="block">
           <span class="field-label">状态</span>
-          <select v-model="statusId" class="field-select">
-            <option v-for="status in statusOptions" :key="status.id" :value="status.id">
-              {{ status.name }}
-            </option>
-          </select>
+          <Select v-model="statusId">
+            <SelectTrigger class="w-full bg-card">
+              <SelectValue placeholder="请选择状态" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem v-for="status in statusOptions" :key="status.id" :value="status.id">
+                {{ status.name }}
+              </SelectItem>
+            </SelectContent>
+          </Select>
         </label>
 
         <label class="block">
           <span class="field-label">优先级</span>
-          <select v-model="priority" class="field-select">
-            <option v-for="option in priorityOptions" :key="option.value" :value="option.value">
-              {{ option.label }}
-            </option>
-          </select>
+          <Select v-model="priority">
+            <SelectTrigger class="w-full bg-card">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem v-for="option in priorityOptions" :key="option.value" :value="option.value">
+                {{ option.label }}
+              </SelectItem>
+            </SelectContent>
+          </Select>
         </label>
 
         <label class="block">
           <span class="field-label">负责人</span>
-          <select v-model="assigneeId" class="field-select">
-            <option value="">未分配</option>
-            <option v-for="member in store.members" :key="member.userId" :value="member.userId">
-              {{ memberName(member) }}{{ member.role === "owner" ? "（负责人）" : "" }}
-            </option>
-          </select>
+          <Select v-model="assigneeSelect">
+            <SelectTrigger class="w-full bg-card">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem :value="NONE">未分配</SelectItem>
+              <SelectItem v-for="member in store.members" :key="member.userId" :value="member.userId">
+                {{ memberName(member) }}{{ member.role === "owner" ? "（负责人）" : "" }}
+              </SelectItem>
+            </SelectContent>
+          </Select>
         </label>
 
         <label class="block">
           <span class="field-label">迭代</span>
-          <select v-model="sprintId" class="field-select">
-            <option value="">不放入迭代</option>
-            <option v-for="sprint in store.sprints" :key="sprint.id" :value="sprint.id">
-              {{ sprint.name }}
-            </option>
-          </select>
+          <Select v-model="sprintSelect">
+            <SelectTrigger class="w-full bg-card">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem :value="NONE">不放入迭代</SelectItem>
+              <SelectItem v-for="sprint in store.sprints" :key="sprint.id" :value="sprint.id">
+                {{ sprint.name }}
+              </SelectItem>
+            </SelectContent>
+          </Select>
         </label>
 
         <label class="block">
           <span class="field-label">版本</span>
-          <select v-model="releaseId" class="field-select">
-            <option value="">不关联版本</option>
-            <option v-for="release in store.releases" :key="release.id" :value="release.id">
-              {{ release.name }}
-            </option>
-          </select>
+          <Select v-model="releaseSelect">
+            <SelectTrigger class="w-full bg-card">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem :value="NONE">不关联版本</SelectItem>
+              <SelectItem v-for="release in store.releases" :key="release.id" :value="release.id">
+                {{ release.name }}
+              </SelectItem>
+            </SelectContent>
+          </Select>
         </label>
 
         <label class="block">
           <span class="field-label">模块</span>
-          <select v-model="moduleId" class="field-select">
-            <option value="">不归属模块</option>
-            <option v-for="module in store.modules" :key="module.id" :value="module.id">
-              {{ module.name }}{{ module.isArchived ? "（已归档）" : "" }}
-            </option>
-          </select>
+          <Select v-model="moduleSelect">
+            <SelectTrigger class="w-full bg-card">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem :value="NONE">不归属模块</SelectItem>
+              <SelectItem v-for="module in store.modules" :key="module.id" :value="module.id">
+                {{ module.name }}{{ module.isArchived ? "（已归档）" : "" }}
+              </SelectItem>
+            </SelectContent>
+          </Select>
         </label>
 
         <label class="block">

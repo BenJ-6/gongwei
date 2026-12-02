@@ -4,6 +4,13 @@ import { LoaderCircle } from "lucide-vue-next";
 import { AppModal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { projectApi } from "@/api";
 import { errorMessage } from "@/api/client";
 import type { Project, ProjectStatus, ProjectVisibility, UpdateProjectInput } from "@/api/types";
@@ -131,18 +138,28 @@ function buildUpdate(): UpdateProjectInput {
       <div class="grid gap-3.5 sm:grid-cols-2">
         <label class="block">
           <span class="field-label">可见性</span>
-          <select v-model="visibility" class="field-select">
-            <option value="private">仅成员可见</option>
-            <option value="public">登录用户可见</option>
-          </select>
+          <Select v-model="visibility">
+            <SelectTrigger class="w-full bg-card">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="private">仅成员可见</SelectItem>
+              <SelectItem value="public">登录用户可见</SelectItem>
+            </SelectContent>
+          </Select>
         </label>
         <label v-if="isEdit" class="block">
           <span class="field-label">项目状态</span>
-          <select v-model="status" class="field-select">
-            <option v-for="item in projectStatusOptions" :key="item.value" :value="item.value">
-              {{ item.label }}
-            </option>
-          </select>
+          <Select v-model="status">
+            <SelectTrigger class="w-full bg-card">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem v-for="item in projectStatusOptions" :key="item.value" :value="item.value">
+                {{ item.label }}
+              </SelectItem>
+            </SelectContent>
+          </Select>
         </label>
         <div v-else class="hidden sm:block" />
         <label class="block">

@@ -6,6 +6,13 @@ import { AppModal } from "@/components/ui/modal";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { userApi } from "@/api";
 import { errorMessage } from "@/api/client";
 import type { Member, MemberRole, User } from "@/api/types";
@@ -197,18 +204,21 @@ async function addMember(): Promise<void> {
 
           <div class="max-sm:hidden">
             <Badge v-if="member.role === 'owner'" variant="secondary" class="text-[10px]">负责人</Badge>
-            <select
+            <Select
               v-else-if="store.canManage"
-              class="field-select h-7.5 w-24 text-[11px]"
-              :value="member.role"
+              :model-value="member.role"
               :disabled="pendingId === member.userId"
-              :aria-label="`调整 ${memberName(member)} 的角色`"
-              @change="changeRole(member, ($event.target as HTMLSelectElement).value as MemberRole)"
+              @update:model-value="(value) => changeRole(member, value as MemberRole)"
             >
-              <option v-for="option in memberRoleOptions" :key="option.value" :value="option.value">
-                {{ option.label }}
-              </option>
-            </select>
+              <SelectTrigger size="sm" class="w-24 bg-card text-[11px]" :aria-label="`调整 ${memberName(member)} 的角色`">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem v-for="option in memberRoleOptions" :key="option.value" :value="option.value">
+                  {{ option.label }}
+                </SelectItem>
+              </SelectContent>
+            </Select>
             <Badge v-else variant="outline" class="text-[10px]">{{ projectRoleLabels[member.role] }}</Badge>
           </div>
 
@@ -307,11 +317,16 @@ async function addMember(): Promise<void> {
 
         <label class="block">
           <span class="field-label">项目角色</span>
-          <select v-model="role" class="field-select">
-            <option v-for="option in memberRoleOptions" :key="option.value" :value="option.value">
-              {{ option.label }}
-            </option>
-          </select>
+          <Select v-model="role">
+            <SelectTrigger class="w-full bg-card">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem v-for="option in memberRoleOptions" :key="option.value" :value="option.value">
+                {{ option.label }}
+              </SelectItem>
+            </SelectContent>
+          </Select>
         </label>
 
         <p
