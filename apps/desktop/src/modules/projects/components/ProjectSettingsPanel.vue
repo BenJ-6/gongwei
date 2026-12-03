@@ -27,6 +27,7 @@ import { errorMessage } from "@/api/client";
 import type { ProjectModule, ProjectStatus, ProjectVisibility } from "@/api/types";
 import { formatDate, memberName, projectStatusOptions, visibilityLabels } from "../format";
 import { useWorkspaceStore } from "../store";
+import ModuleFormDialog from "./ModuleFormDialog.vue";
 
 const emit = defineEmits<{ changed: []; deleted: [] }>();
 
@@ -177,106 +178,25 @@ const moduleRows = computed<ModuleRow[]>(() => {
   return rows;
 });
 
-const moduleName = ref("");
-const moduleParentId = ref("");
-const moduleOwnerId = ref("");
-const moduleSaving = ref(false);
-const editingModuleId = ref<string | null>(null);
-const editModuleName = ref("");
-const editModuleParentId = ref("");
-const editModuleOwnerId = ref("");
+const moduleDialogOpen = ref(false);
+const editingModule = ref<ProjectModule | null>(null);
 const modulePendingId = ref<string | null>(null);
-
-const NONE = "__none__";
-const moduleParentSelect = computed<string>({
-  get: () => moduleParentId.value || NONE,
-  set: (value) => { moduleParentId.value = value === NONE ? "" : value; },
-});
-const moduleOwnerSelect = computed<string>({
-  get: () => moduleOwnerId.value || NONE,
-  set: (value) => { moduleOwnerId.value = value === NONE ? "" : value; },
-});
-const editModuleParentSelect = computed<string>({
-  get: () => editModuleParentId.value || NONE,
-  set: (value) => { editModuleParentId.value = value === NONE ? "" : value; },
-});
-const editModuleOwnerSelect = computed<string>({
-  get: () => editModuleOwnerId.value || NONE,
-  set: (value) => { editModuleOwnerId.value = value === NONE ? "" : value; },
-});
 const confirmModuleId = ref<string | null>(null);
+
+function openModuleDialog(module: ProjectModule | null = null): void {
+  editingModule.value = module;
+  moduleDialogOpen.value = true;
+  confirmModuleId.value = null;
+}
+
+function onModuleSaved(): void {
+  emit("changed");
+}
 
 function moduleOwnerName(ownerId: string | null): string {
   if (!ownerId) return "";
   const member = store.members.find((entry) => entry.userId === ownerId);
   return member ? memberName(member) : "未知成员";
-}
-
-function descendantIds(id: string): Set<string> {  const result = new Set<string>();
-  const walk = (parentId: string): void => {
-    for (const item of store.modules.filter((entry) => entry.parentId === parentId)) {
-      if (result.has(item.id)) continue;
-      result.add(item.id);
-      walk(item.id);
-    }
-  };
-  walk(id);
-  return result;
-}
-
-const editParentOptions = computed(() => {
-  const blocked = editingModuleId.value
-    ? new Set([editingModuleId.value, ...descendantIds(editingModuleId.value)])
-    : new Set<string>();
-  return moduleRows.value.filter((row) => !blocked.has(row.module.id));
-});
-
-async function createModule(): Promise<void> {
-  actionError.value = null;
-  if (!moduleName.value.trim()) return;
-  moduleSaving.value = true;
-  try {
-    await store.createModule({
-      name: moduleName.value.trim(),
-      parentId: moduleParentId.value || undefined,
-      ownerId: moduleOwnerId.value || undefined,
-    });
-    moduleName.value = "";
-    moduleParentId.value = "";
-    moduleOwnerId.value = "";
-    emit("changed");
-  } catch (value) {
-    actionError.value = errorMessage(value, "创建模块失败");
-  } finally {
-    moduleSaving.value = false;
-  }
-}
-
-function startEditModule(module: ProjectModule): void {
-  editingModuleId.value = module.id;
-  editModuleName.value = module.name;
-  editModuleParentId.value = module.parentId ?? "";
-  editModuleOwnerId.value = module.ownerId ?? "";
-  confirmModuleId.value = null;
-}
-
-async function saveModule(id: string): Promise<void> {
-  actionError.value = null;
-  if (!editModuleName.value.trim()) return;
-  modulePendingId.value = id;
-  try {
-    await store.updateModule(id, {
-      name: editModuleName.value.trim(),
-      parentId: editModuleParentId.value || null,
-      ownerId: editModuleOwnerId.value || null,
-    });
-    editingModuleId.value = null;
-    emit("changed");
-  } catch (value) {
-    actionError.value = errorMessage(value, "更新模块失败");
-  } finally {
-    modulePendingId.value = null;
-  }
 }
 
 async function toggleArchive(module: ProjectModule): Promise<void> {
@@ -490,7 +410,7 @@ async function deleteProject(): Promise<void> {
         <h2 class="text-[15px] font-bold tracking-[-.02em]">模块</h2>
         <span class="text-[10.5px] text-muted-foreground">{{ store.modules.length }} 个</span>
       </header>
-      <p class="mt-1 text-[11px] text-muted-foreground">模块支持最多 3 级父子层级，可用来归类工作项。</p>
+      <p class="mt-1 text-[11px] text-muted-foreground">模块支持最多 3 级父子层级，可作为史诗级工作的容器。</p>
 
       <div class="mt-3 space-y-1.5">
         <div
@@ -500,36 +420,6 @@ async function deleteProject(): Promise<void> {
           :style="{ marginLeft: `${row.level * 18}px` }"
         >
           <div class="flex items-center gap-2">
-            <template v-if="editingModuleId === row.module.id">
-              <Input v-model="editModuleName" maxlength="64" class="h-7 flex-1 text-xs" />
-              <Select v-model="editModuleParentSelect">
-                <SelectTrigger size="sm" class="w-32 bg-card text-[11px]" aria-label="父模块">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem :value="NONE">顶层模块</SelectItem>
-                  <SelectItem v-for="option in editParentOptions" :key="option.module.id" :value="option.module.id">
-                    {{ "—".repeat(option.level) }} {{ option.module.name }}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-              <Select v-model="editModuleOwnerSelect">
-                <SelectTrigger size="sm" class="w-28 bg-card text-[11px]" aria-label="模块负责人">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem :value="NONE">无负责人</SelectItem>
-                  <SelectItem v-for="member in store.members" :key="member.userId" :value="member.userId">
-                    {{ memberName(member) }}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-              <Button size="sm" class="h-7 px-2 text-[10.5px]" :disabled="modulePendingId === row.module.id" @click="saveModule(row.module.id)">
-                保存
-              </Button>
-              <Button size="sm" variant="ghost" class="h-7 px-2 text-[10.5px]" @click="editingModuleId = null">取消</Button>
-            </template>
-            <template v-else>
               <span class="flex-1 truncate text-[12px]" :class="row.module.isArchived ? 'text-muted-foreground line-through' : ''">
                 {{ row.module.name }}
               </span>
@@ -552,7 +442,7 @@ async function deleteProject(): Promise<void> {
                   type="button"
                   class="grid size-6 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
                   title="编辑模块"
-                  @click="startEditModule(row.module)"
+                  @click="openModuleDialog(row.module)"
                 >
                   <Pencil class="size-3" aria-hidden="true" />
                 </button>
@@ -569,42 +459,15 @@ async function deleteProject(): Promise<void> {
                   {{ confirmModuleId === row.module.id ? "确认" : "" }}
                 </button>
               </template>
-            </template>
           </div>
         </div>
         <p v-if="!moduleRows.length" class="text-[11px] text-muted-foreground">还没有模块</p>
       </div>
 
-      <form v-if="store.canManage" class="mt-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_140px_140px_auto]" @submit.prevent="createModule">
-        <Input v-model="moduleName" placeholder="新模块名称" maxlength="64" class="h-8 text-xs" />
-        <Select v-model="moduleParentSelect">
-          <SelectTrigger size="sm" class="w-full bg-card text-[11px]" aria-label="父模块">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem :value="NONE">顶层模块</SelectItem>
-            <SelectItem v-for="row in moduleRows" :key="row.module.id" :value="row.module.id">
-              {{ "—".repeat(row.level) }} {{ row.module.name }}
-            </SelectItem>
-          </SelectContent>
-        </Select>
-        <Select v-model="moduleOwnerSelect">
-          <SelectTrigger size="sm" class="w-full bg-card text-[11px]" aria-label="模块负责人">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem :value="NONE">无负责人</SelectItem>
-            <SelectItem v-for="member in store.members" :key="member.userId" :value="member.userId">
-              {{ memberName(member) }}
-            </SelectItem>
-          </SelectContent>
-        </Select>
-        <Button type="submit" size="sm" class="h-8 gap-1 text-[11px]" :disabled="moduleSaving">
-          <LoaderCircle v-if="moduleSaving" class="size-3 animate-spin" aria-hidden="true" />
-          <Plus v-else class="size-3" aria-hidden="true" />
-          添加
-        </Button>
-      </form>
+      <Button v-if="store.canManage" size="sm" class="mt-3 gap-1.5 text-[11px]" @click="openModuleDialog()">
+        <Plus class="size-3" aria-hidden="true" />
+        新建模块
+      </Button>
     </section>
 
     <section v-if="store.canManage" class="rounded-[16px] border border-destructive/30 bg-destructive/5 p-4">
@@ -628,5 +491,12 @@ async function deleteProject(): Promise<void> {
         {{ confirmDeleteProject ? "再次点击确认删除项目" : "删除项目" }}
       </Button>
     </section>
+
+    <ModuleFormDialog
+      :open="moduleDialogOpen"
+      :module="editingModule"
+      @close="moduleDialogOpen = false"
+      @saved="onModuleSaved"
+    />
   </div>
 </template>

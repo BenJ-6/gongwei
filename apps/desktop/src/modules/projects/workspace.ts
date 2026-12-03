@@ -5,7 +5,7 @@ export type WorkspaceArea = "work" | "requirements" | "defects" | "docs" | "spri
 export type RecordArea = "requirements" | "defects" | "docs";
 
 export const workspaceNavigation = [
-  { id: "work", label: "工作项", icon: ClipboardList },
+  { id: "work", label: "我的工作", icon: ClipboardList },
   { id: "requirements", label: "需求", icon: ListChecks },
   { id: "defects", label: "缺陷", icon: Bug },
   { id: "docs", label: "文档", icon: FileText },

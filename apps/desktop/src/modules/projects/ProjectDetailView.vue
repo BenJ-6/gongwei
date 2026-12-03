@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { AppModal } from "@/components/ui/modal";
 import { errorMessage } from "@/api/client";
 import MembersPanel from "./components/MembersPanel.vue";
+import ModuleFormDialog from "./components/ModuleFormDialog.vue";
 import ProjectSettingsPanel from "./components/ProjectSettingsPanel.vue";
 import ReleasesPanel from "./components/ReleasesPanel.vue";
 import SprintsPanel from "./components/SprintsPanel.vue";
@@ -36,6 +37,8 @@ const sprintDetail = ref("");
 const releaseDetail = ref("");
 const keyword = ref("");
 const moduleId = ref("");
+const moduleDialogOpen = ref(false);
+const moduleDialogParentId = computed(() => moduleId.value && moduleId.value !== "none" ? moduleId.value : "");
 const statusId = ref("");
 const assigneeId = ref("");
 const priority = ref<WorkItemPriority | "">("");
@@ -83,6 +86,7 @@ watch(area, (section) => {
   releaseDetail.value = "";
   settingsTab.value = "general";
   dialogOpen.value = false;
+  moduleDialogOpen.value = false;
   attaching.value = false;
   resetView(section === "work" ? "type" : "module");
 });
@@ -246,6 +250,9 @@ async function attach(): Promise<void> {
           <Button v-if="sprint && store.canWrite" size="sm" @click="startAttach"><Plus class="size-4" aria-hidden="true" /> 纳入迭代</Button>
           <Button v-if="release" variant="outline" size="sm" @click="releaseDetail = ''">全部版本</Button>
           <Button v-if="area === 'history'" variant="outline" size="sm" @click="area = 'settings'">项目设置</Button>
+          <Button v-if="area === 'requirements' && store.canManage" variant="outline" size="sm" @click="moduleDialogOpen = true">
+            <Plus class="size-4" aria-hidden="true" /> 新建模块
+          </Button>
           <Button v-if="canCreate" size="sm" @click="create()"><Plus class="size-4" aria-hidden="true" /> {{ recordAction }}</Button>
         </div>
       </div>
@@ -332,6 +339,7 @@ async function attach(): Promise<void> {
       </template>
     </template>
 
+    <ModuleFormDialog :open="moduleDialogOpen" :default-parent-id="moduleDialogParentId" @close="moduleDialogOpen = false" />
     <WorkItemDialog :open="dialogOpen" :item="editing" :default-type-id="focusType?.id" :default-status-id="initialStatus"
       :default-module-id="moduleId === 'none' ? '' : moduleId" :default-sprint-id="sprintFilter === 'none' ? '' : sprintFilter"
       :hide-review="noReview" :create-label="recordAction" @close="dialogOpen = false" />
