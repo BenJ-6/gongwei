@@ -22,6 +22,7 @@ import type {
   WorkItemWriteInput,
 } from "@/api/types";
 import { useWorkspaceStore } from "../store";
+import { isReview, recordArea, reviewReplacement } from "../workspace";
 import {
   activityText,
   formatDateTime,
@@ -34,6 +35,11 @@ const props = defineProps<{
   open: boolean;
   item?: WorkItem | null;
   defaultStatusId?: string;
+  defaultTypeId?: string;
+  defaultModuleId?: string;
+  defaultSprintId?: string;
+  createLabel?: string;
+  hideReview?: boolean;
 }>();
 
 const emit = defineEmits<{ close: []; saved: [item: WorkItem] }>();
@@ -44,6 +50,7 @@ const title = ref("");
 const description = ref("");
 const typeId = ref("");
 const statusId = ref("");
+const statusTouched = ref(false);
 const priority = ref<WorkItemPriority>("medium");
 const assigneeId = ref("");
 const sprintId = ref("");
@@ -63,11 +70,10 @@ const activitiesLoading = ref(false);
 
 const isEdit = computed(() => Boolean(props.item));
 const selectedType = computed(() => store.types.find((type) => type.id === typeId.value) ?? null);
-const statusOptions = computed(() =>
-  selectedType.value
-    ? [...selectedType.value.statuses].sort((a, b) => a.sortOrder - b.sortOrder)
-    : [],
-);
+const section = computed(() => recordArea(selectedType.value?.name ?? ""));
+const statusOptions = computed(() => (selectedType.value?.statuses ?? [])
+  .filter((status) => !(props.hideReview || section.value === "requirements") || !isReview(status))
+  .sort((a, b) => a.sortOrder - b.sortOrder));
 
 const NONE = "__none__";
 const assigneeSelect = computed<string>({
@@ -93,13 +99,16 @@ function resetForm(): void {
   saving.value = false;
   deleting.value = false;
   confirmDelete.value = false;
+  statusTouched.value = false;
   activities.value = [];
 
   if (item) {
     title.value = item.title;
     description.value = item.description ?? "";
     typeId.value = item.typeId;
-    statusId.value = item.statusId;
+    statusId.value = statusOptions.value.some((status) => status.id === item.statusId)
+      ? item.statusId
+      : reviewReplacement(statusOptions.value)?.id ?? "";
     priority.value = item.priority;
     assigneeId.value = item.assigneeId ?? "";
     sprintId.value = item.sprintId ?? "";
@@ -113,21 +122,20 @@ function resetForm(): void {
     return;
   }
 
-  const firstType = store.types[0] ?? null;
   title.value = "";
   description.value = "";
-  typeId.value = firstType?.id ?? "";
+  typeId.value = props.defaultTypeId ?? "";
   priority.value = "medium";
   assigneeId.value = "";
-  sprintId.value = store.filters.sprintId || "";
+  sprintId.value = props.defaultSprintId ?? "";
   releaseId.value = "";
-  moduleId.value = store.filters.moduleId || "";
+  moduleId.value = props.defaultModuleId ?? "";
   startDate.value = null;
   dueDate.value = null;
   estimateHours.value = "";
   selectedLabelIds.value = [];
 
-  const allowed = firstType ? [...firstType.statuses].sort((a, b) => a.sortOrder - b.sortOrder) : [];
+  const allowed = statusOptions.value;
   const preferred = props.defaultStatusId && allowed.some((s) => s.id === props.defaultStatusId)
     ? props.defaultStatusId
     : allowed.find((status) => status.isDefault)?.id ?? allowed[0]?.id ?? "";
@@ -135,15 +143,16 @@ function resetForm(): void {
 }
 
 async function loadActivities(item: WorkItem): Promise<void> {
-  if (!store.projectId) return;
+  const projectId = store.projectId;
+  if (!projectId) return;
   activitiesLoading.value = true;
   try {
-    const result = await workItemApi.activities(store.projectId, item.id, 1, 30);
-    activities.value = result.items;
+    const result = await workItemApi.activities(projectId, item.id, 1, 30);
+    if (store.projectId === projectId && props.item?.id === item.id) activities.value = result.items;
   } catch {
-    activities.value = [];
+    if (props.item?.id === item.id) activities.value = [];
   } finally {
-    activitiesLoading.value = false;
+    if (props.item?.id === item.id) activitiesLoading.value = false;
   }
 }
 
@@ -153,13 +162,6 @@ watch(
     if (open) resetForm();
   },
 );
-
-function onTypeChange(): void {
-  if (!statusOptions.value.some((status) => status.id === statusId.value)) {
-    statusId.value =
-      statusOptions.value.find((status) => status.isDefault)?.id ?? statusOptions.value[0]?.id ?? "";
-  }
-}
 
 function toggleLabel(id: string): void {
   selectedLabelIds.value = selectedLabelIds.value.includes(id)
@@ -190,8 +192,7 @@ function buildUpdate(): WorkItemWriteInput {
   return {
     title: title.value.trim(),
     description: description.value.trim() || null,
-    typeId: typeId.value,
-    statusId: statusId.value,
+    ...(statusTouched.value && statusId.value ? { statusId: statusId.value } : {}),
     priority: priority.value,
     assigneeId: assigneeId.value || null,
     sprintId: sprintId.value || null,
@@ -205,6 +206,7 @@ function buildUpdate(): WorkItemWriteInput {
 }
 
 async function save(): Promise<void> {
+  if (!store.canWrite || saving.value) return;
   error.value = null;
   if (!title.value.trim()) {
     error.value = "请填写标题";
@@ -234,6 +236,7 @@ async function save(): Promise<void> {
 }
 
 async function remove(): Promise<void> {
+  if (!store.canWrite || deleting.value) return;
   if (!props.item) return;
   if (!confirmDelete.value) {
     confirmDelete.value = true;
@@ -256,12 +259,14 @@ async function remove(): Promise<void> {
 <template>
   <AppModal
     :open="open"
-    :title="isEdit ? `${item?.key} · 编辑工作项` : '新建工作项'"
-    :description="isEdit ? `创建于 ${formatDateTime(item?.createdAt)}` : '选择类型后按项目配置的默认状态创建。'"
-    width="max-w-[720px]"
+    :title="isEdit ? item?.key + ' · ' + (section === 'defects' ? '缺陷' : item?.typeName) : (createLabel || '新建事项')"
+    :description="isEdit ? '创建于 ' + formatDateTime(item?.createdAt) : undefined"
+    width="max-w-[525px]"
+    drawer
     @close="emit('close')"
   >
-    <form class="space-y-3.5" @submit.prevent="save">
+    <form @submit.prevent="save">
+      <fieldset :disabled="!store.canWrite" class="min-w-0 space-y-3.5">
       <label class="block">
         <span class="field-label">标题</span>
         <Input v-model="title" placeholder="用一句话描述要做什么" maxlength="255" class="h-9" />
@@ -273,29 +278,15 @@ async function remove(): Promise<void> {
           v-model="description"
           class="field-textarea min-h-24"
           maxlength="20000"
-          placeholder="补充背景、验收标准等（可选）"
+          placeholder="补充背景和说明（可选）"
         />
       </label>
 
       <div class="grid gap-3.5 sm:grid-cols-2">
         <label class="block">
-          <span class="field-label">类型</span>
-          <Select v-model="typeId" @update:model-value="onTypeChange">
-            <SelectTrigger class="w-full bg-card">
-              <SelectValue placeholder="请选择类型" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem v-for="type in store.types" :key="type.id" :value="type.id">
-                {{ type.name }}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-        </label>
-
-        <label class="block">
           <span class="field-label">状态</span>
-          <Select v-model="statusId">
-            <SelectTrigger class="w-full bg-card">
+          <Select v-model="statusId" @update:model-value="statusTouched = true">
+            <SelectTrigger class="w-full bg-card" aria-label="事项状态">
               <SelectValue placeholder="请选择状态" />
             </SelectTrigger>
             <SelectContent>
@@ -321,9 +312,9 @@ async function remove(): Promise<void> {
         </label>
 
         <label class="block">
-          <span class="field-label">负责人</span>
+          <span class="field-label">{{ section === 'defects' ? '解决人' : '负责人' }}</span>
           <Select v-model="assigneeSelect">
-            <SelectTrigger class="w-full bg-card">
+            <SelectTrigger class="w-full bg-card" :aria-label="section === 'defects' ? '解决人' : '负责人'">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -446,11 +437,12 @@ async function remove(): Promise<void> {
           </li>
         </ul>
       </section>
+      </fieldset>
     </form>
 
     <template #footer>
       <Button
-        v-if="isEdit"
+        v-if="isEdit && store.canWrite"
         variant="ghost"
         size="sm"
         class="mr-auto gap-1.5 text-muted-foreground hover:bg-danger-hover hover:text-danger-hover-foreground"
@@ -461,10 +453,10 @@ async function remove(): Promise<void> {
         <Trash2 v-else class="size-3.5" aria-hidden="true" />
         {{ confirmDelete ? "再次点击确认删除" : "删除" }}
       </Button>
-      <Button variant="ghost" size="sm" @click="emit('close')">取消</Button>
-      <Button size="sm" class="gap-2" :disabled="saving || deleting" @click="save">
+      <Button variant="ghost" size="sm" @click="emit('close')">{{ store.canWrite ? "取消" : "关闭" }}</Button>
+      <Button v-if="store.canWrite" size="sm" class="gap-2" :disabled="saving || deleting" @click="save">
         <LoaderCircle v-if="saving" class="size-3.5 animate-spin" aria-hidden="true" />
-        {{ isEdit ? "保存修改" : "创建工作项" }}
+        {{ isEdit ? "保存修改" : "创建" }}
       </Button>
     </template>
   </AppModal>

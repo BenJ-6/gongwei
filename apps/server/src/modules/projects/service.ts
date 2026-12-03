@@ -17,7 +17,7 @@ import {
   type ProjectRow,
   type UserRow,
 } from "../../db/schema"
-import { DEFAULT_STATUSES, DEFAULT_STATUS_NAME, DEFAULT_TYPES } from "./defaults"
+import { DEFAULT_STATUSES, DEFAULT_STATUS_NAME, DEFAULT_TYPES, REVIEW_STATUS_NAME } from "./defaults"
 
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number]
 export type ProjectVisibility = (typeof PROJECT_VISIBILITIES)[number]
@@ -358,7 +358,8 @@ export async function createProject(
 
       await tx.insert(workItemTypeStatuses).values(
         types.flatMap((type) =>
-          statuses.map((status) => ({
+          statuses.filter((status) => status.name !== REVIEW_STATUS_NAME ||
+            DEFAULT_TYPES.some((entry) => entry.name === type.name && entry.acceptsReview)).map((status) => ({
             typeId: type.id,
             statusId: status.id,
             isDefault: status.name === DEFAULT_STATUS_NAME,

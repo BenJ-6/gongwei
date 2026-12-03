@@ -19,6 +19,7 @@ interface BoardColumn {
 const props = defineProps<{
   columns: BoardColumn[];
   canWrite: boolean;
+  canCreate: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -72,11 +73,11 @@ function dueClass(state: ReturnType<typeof dueState>): string {
         <h3 class="text-[12px] font-semibold text-foreground">{{ column.status.name }}</h3>
         <span class="text-[10.5px] text-muted-foreground">{{ column.items.length }}</span>
         <button
-          v-if="canWrite"
+          v-if="canCreate"
           type="button"
           class="ml-auto grid size-6 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
           title="在此状态下新建"
-          aria-label="在此状态下新建工作项"
+          :aria-label="'在' + column.status.name + '中新建事项'"
           @click="emit('create', column.status.id)"
         >
           <Plus class="size-3.5" aria-hidden="true" />

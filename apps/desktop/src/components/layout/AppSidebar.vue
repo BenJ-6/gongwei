@@ -9,6 +9,7 @@ import { moduleGroups, modules } from "@/modules/registry";
 import { useAuthStore } from "@/stores/auth";
 
 const active = defineModel<string>({ required: true });
+const emit = defineEmits<{ "open-projects": [] }>();
 
 const groups = moduleGroups
   .map((group) => ({
@@ -53,7 +54,7 @@ async function logout(): Promise<void> {
           :aria-current="active === item.key ? 'page' : undefined"
           :aria-label="item.disabled ? item.name + '（待开放）' : item.name"
           :title="item.disabled ? item.name + '（待开放）' : item.name"
-          @click="active = item.key"
+          @click="item.key === 'projects' ? emit('open-projects') : (active = item.key)"
         >
           <component :is="item.icon" class="size-[17px] shrink-0" aria-hidden="true" />
           <span>{{ item.name }}</span>

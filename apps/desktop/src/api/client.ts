@@ -117,7 +117,7 @@ export async function request<T>(path: string, config: RequestConfig = {}): Prom
     (typeof payload === "object" && payload !== null && "success" in payload && payload.success === false);
 
   if (failed) {
-    if (response.status === 401) {
+    if (response.status === 401 && token === getToken()) {
       saveToken(null);
       unauthorizedHandler?.();
     }

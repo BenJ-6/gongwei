@@ -9,6 +9,7 @@ const props = withDefaults(
     description?: string;
     width?: string;
     closeOnBackdrop?: boolean;
+    drawer?: boolean;
   }>(),
   { description: "", width: "max-w-[560px]", closeOnBackdrop: true },
 );
@@ -50,12 +51,13 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
     >
       <div
         v-if="open"
-        class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/35 p-6 backdrop-blur-sm"
+        class="fixed inset-0 z-50 flex bg-black/35"
+        :class="drawer ? 'items-stretch justify-end' : 'items-start justify-center overflow-y-auto p-6 backdrop-blur-sm'"
         @click.self="onBackdrop"
       >
         <div
-          class="my-auto flex max-h-[calc(100vh-48px)] w-full flex-col overflow-hidden rounded-[var(--radius)] border border-border bg-card shadow-2xl"
-          :class="width"
+          class="flex w-full flex-col overflow-hidden border border-border bg-card shadow-2xl"
+          :class="[width, drawer ? 'h-full rounded-none' : 'my-auto max-h-[calc(100vh-48px)] rounded-[var(--radius)]']"
           role="dialog"
           aria-modal="true"
         >

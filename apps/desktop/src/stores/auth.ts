@@ -30,13 +30,23 @@ export const useAuthStore = defineStore("auth", () => {
       ready.value = true;
       return;
     }
+    const restoringToken = token.value;
     try {
-      user.value = await authApi.me();
+      const restoredUser = await authApi.me();
+      if (token.value === restoringToken) user.value = restoredUser;
     } catch {
-      clear();
+      if (token.value === restoringToken) clear();
     } finally {
       ready.value = true;
     }
+  }
+
+  async function syncSession(): Promise<void> {
+    const sharedToken = getToken();
+    if (sharedToken === token.value) return;
+    token.value = sharedToken;
+    user.value = null;
+    await restore();
   }
 
   async function login(account: string, password: string): Promise<void> {
@@ -92,6 +102,7 @@ export const useAuthStore = defineStore("auth", () => {
     isAdmin,
     displayName,
     restore,
+    syncSession,
     login,
     logout,
     openLogin,

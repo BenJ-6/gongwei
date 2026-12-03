@@ -10,7 +10,6 @@ export const modules: WorkbenchModule[] = [
     name: "项目",
     group: "协作",
     icon: Boxes,
-    component: defineAsyncComponent(() => import("./projects/ProjectsView.vue")),
   },
   {
     key: "todo",

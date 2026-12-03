@@ -1,4 +1,4 @@
-import { computed, reactive, ref } from "vue";
+import { computed, ref } from "vue";
 import { defineStore } from "pinia";
 import { planningApi, projectApi, workItemApi } from "@/api";
 import { errorMessage } from "@/api/client";
@@ -18,36 +18,10 @@ import type {
   WorkItemConfig,
   WorkItemConfigStatus,
   WorkItemCreateInput,
-  WorkItemPriority,
-  WorkItemQuery,
   WorkItemWriteInput,
 } from "@/api/types";
 import { useAuthStore } from "@/stores/auth";
 import { canManageProject, canWriteProject } from "./format";
-
-export interface WorkItemFilters {
-  keyword: string;
-  typeId: string;
-  statusId: string;
-  assigneeId: string;
-  sprintId: string;
-  releaseId: string;
-  moduleId: string;
-  priority: "" | WorkItemPriority;
-  sort: "updated" | "created" | "manual";
-}
-
-const emptyFilters = (): WorkItemFilters => ({
-  keyword: "",
-  typeId: "",
-  statusId: "",
-  assigneeId: "",
-  sprintId: "",
-  releaseId: "",
-  moduleId: "",
-  priority: "",
-  sort: "manual",
-});
 
 export const useWorkspaceStore = defineStore("workspace", () => {
   const auth = useAuthStore();
@@ -61,12 +35,12 @@ export const useWorkspaceStore = defineStore("workspace", () => {
   const sprints = ref<Sprint[]>([]);
   const releases = ref<Release[]>([]);
   const items = ref<WorkItem[]>([]);
-  const itemTotal = ref(0);
 
   const loading = ref(false);
   const itemsLoading = ref(false);
   const error = ref<string | null>(null);
-  const filters = reactive<WorkItemFilters>(emptyFilters());
+  let projectRequest = 0;
+  let itemRequest = 0;
 
   const canManage = computed(() =>
     canManageProject(project.value?.memberRole ?? null, auth.isAdmin),
@@ -82,33 +56,13 @@ export const useWorkspaceStore = defineStore("workspace", () => {
     [...(config.value?.types ?? [])].sort((a, b) => a.sortOrder - b.sortOrder),
   );
 
-  const statusColumns = computed(() =>
-    statuses.value.map((status) => ({
-      status,
-      items: items.value
-        .filter((item) => item.statusId === status.id)
-        .sort((a, b) => a.sortOrder - b.sortOrder || a.keySeq - b.keySeq),
-    })),
-  );
-
-  const hasFilters = computed(() =>
-    Boolean(
-      filters.keyword.trim() ||
-        filters.typeId ||
-        filters.statusId ||
-        filters.assigneeId ||
-        filters.sprintId ||
-        filters.releaseId ||
-        filters.moduleId ||
-        filters.priority,
-    ),
-  );
-
   function report(prefix: string, value: unknown): void {
     error.value = `${prefix}：${errorMessage(value)}`;
   }
 
   function reset(): void {
+    projectRequest++;
+    itemRequest++;
     projectId.value = null;
     project.value = null;
     config.value = null;
@@ -118,13 +72,14 @@ export const useWorkspaceStore = defineStore("workspace", () => {
     sprints.value = [];
     releases.value = [];
     items.value = [];
-    itemTotal.value = 0;
+    loading.value = false;
+    itemsLoading.value = false;
     error.value = null;
-    Object.assign(filters, emptyFilters());
   }
 
   async function open(id: string): Promise<void> {
     reset();
+    const request = projectRequest;
     projectId.value = id;
     loading.value = true;
     try {
@@ -138,6 +93,7 @@ export const useWorkspaceStore = defineStore("workspace", () => {
           planningApi.listSprints(id),
           planningApi.listReleases(id),
         ]);
+      if (request !== projectRequest) return;
       project.value = detail;
       config.value = itemConfig;
       members.value = memberData.items;
@@ -146,97 +102,98 @@ export const useWorkspaceStore = defineStore("workspace", () => {
       sprints.value = sprintData.items;
       releases.value = releaseData.items;
     } catch (value) {
-      report("加载项目失败", value);
+      if (request === projectRequest) report("加载项目失败", value);
     } finally {
-      loading.value = false;
+      if (request === projectRequest) loading.value = false;
     }
-    if (project.value) await loadItems();
-  }
-
-  async function refreshProject(): Promise<void> {
-    if (!projectId.value) return;
-    try {
-      project.value = await projectApi.get(projectId.value);
-    } catch (value) {
-      report("刷新项目失败", value);
-    }
-  }
-
-  function itemQuery(page: number): WorkItemQuery {
-    return {
-      page,
-      pageSize: 100,
-      sort: filters.sort,
-      keyword: filters.keyword.trim() || undefined,
-      typeId: filters.typeId || undefined,
-      statusId: filters.statusId || undefined,
-      assigneeId: filters.assigneeId || undefined,
-      sprintId: filters.sprintId || undefined,
-      releaseId: filters.releaseId || undefined,
-      moduleId: filters.moduleId || undefined,
-      priority: filters.priority || undefined,
-    };
+    if (request === projectRequest && project.value) await loadItems();
   }
 
   async function loadItems(): Promise<void> {
-    if (!projectId.value) return;
+    const id = projectId.value;
+    if (!id) return;
+    const request = ++itemRequest;
+    const query = { pageSize: 100, sort: "manual" } as const;
     itemsLoading.value = true;
     error.value = null;
     try {
-      const first = await workItemApi.list(projectId.value, itemQuery(1));
-      let collected = first.items;
-      let page = 1;
-      while (collected.length < first.total && page < 10) {
-        page += 1;
-        const next = await workItemApi.list(projectId.value, itemQuery(page));
+      const first = await workItemApi.list(id, { ...query, page: 1 });
+      const collected = [...first.items];
+      for (let page = 2; collected.length < first.total && request === itemRequest; page++) {
+        const next = await workItemApi.list(id, { ...query, page });
         if (!next.items.length) break;
-        collected = collected.concat(next.items);
+        collected.push(...next.items);
       }
+      if (request !== itemRequest) return;
       items.value = collected;
-      itemTotal.value = first.total;
     } catch (value) {
-      report("加载工作项失败", value);
+      if (request === itemRequest) report("加载工作项失败", value);
     } finally {
-      itemsLoading.value = false;
+      if (request === itemRequest) itemsLoading.value = false;
     }
+  }
+
+  function updateSprintCounts(previous?: WorkItem, next?: WorkItem): void {
+    if (!previous?.sprintId && !next?.sprintId) return;
+    const done = (item?: WorkItem) => item?.statusCategory === "done" || item?.statusCategory === "closed";
+    sprints.value = sprints.value.map((sprint) => {
+      const removed = previous?.sprintId === sprint.id;
+      const added = next?.sprintId === sprint.id;
+      if (!removed && !added) return sprint;
+      return {
+        ...sprint,
+        itemCount: sprint.itemCount - Number(removed) + Number(added),
+        doneCount: sprint.doneCount - Number(removed && done(previous)) + Number(added && done(next)),
+      };
+    });
   }
 
   async function createItem(input: WorkItemCreateInput): Promise<WorkItem> {
     if (!projectId.value) throw new Error("未选择项目");
+    const request = projectRequest;
     const created = await workItemApi.create(projectId.value, input);
+    if (request !== projectRequest) return created;
     items.value = [...items.value, created];
-    itemTotal.value += 1;
+    updateSprintCounts(undefined, created);
     return created;
   }
 
   async function updateItem(id: string, input: WorkItemWriteInput): Promise<WorkItem> {
     if (!projectId.value) throw new Error("未选择项目");
+    const request = projectRequest;
     const updated = await workItemApi.update(projectId.value, id, input);
-    items.value = items.value.map((item) => (item.id === id ? updated : item));
+    if (request === projectRequest) {
+      updateSprintCounts(items.value.find((item) => item.id === id), updated);
+      items.value = items.value.map((item) => (item.id === id ? updated : item));
+    }
     return updated;
   }
 
   async function removeItem(id: string): Promise<void> {
     if (!projectId.value) throw new Error("未选择项目");
+    const request = projectRequest;
     await workItemApi.remove(projectId.value, id);
+    if (request !== projectRequest) return;
+    updateSprintCounts(items.value.find((item) => item.id === id));
     items.value = items.value.filter((item) => item.id !== id);
-    itemTotal.value = Math.max(0, itemTotal.value - 1);
   }
 
   async function moveItem(id: string, statusId: string): Promise<void> {
     const current = items.value.find((item) => item.id === id);
     if (!current || current.statusId === statusId) return;
+    const request = projectRequest;
     try {
       await updateItem(id, { statusId });
     } catch (value) {
-      report("移动工作项失败", value);
+      if (request === projectRequest) report("移动工作项失败", value);
     }
   }
 
   async function updateProject(input: UpdateProjectInput): Promise<Project> {
     if (!projectId.value) throw new Error("未选择项目");
+    const request = projectRequest;
     const updated = await projectApi.update(projectId.value, input);
-    project.value = updated;
+    if (request === projectRequest) project.value = updated;
     return updated;
   }
 
@@ -246,93 +203,111 @@ export const useWorkspaceStore = defineStore("workspace", () => {
   }
 
   async function transferOwner(userId: string): Promise<void> {
-    if (!projectId.value) throw new Error("未选择项目");
-    project.value = await projectApi.transferOwner(projectId.value, userId);
-    const data = await projectApi.listMembers(projectId.value);
-    members.value = data.items;
+    const id = projectId.value;
+    if (!id) throw new Error("未选择项目");
+    const request = projectRequest;
+    const updated = await projectApi.transferOwner(id, userId);
+    if (request !== projectRequest) return;
+    project.value = updated;
+    const data = await projectApi.listMembers(id);
+    if (request === projectRequest) members.value = data.items;
   }
 
   async function addMember(userId: string, role: MemberRole): Promise<Member> {
     if (!projectId.value) throw new Error("未选择项目");
+    const request = projectRequest;
     const member = await projectApi.addMember(projectId.value, userId, role);
-    members.value = [...members.value, member];
+    if (request === projectRequest) members.value = [...members.value, member];
     return member;
   }
 
   async function updateMemberRole(userId: string, role: MemberRole): Promise<void> {
     if (!projectId.value) throw new Error("未选择项目");
+    const request = projectRequest;
     const member = await projectApi.updateMemberRole(projectId.value, userId, role);
-    members.value = members.value.map((item) => (item.userId === userId ? member : item));
+    if (request === projectRequest) members.value = members.value.map((item) => (item.userId === userId ? member : item));
   }
 
   async function removeMember(userId: string): Promise<void> {
     if (!projectId.value) throw new Error("未选择项目");
+    const request = projectRequest;
     await projectApi.removeMember(projectId.value, userId);
-    members.value = members.value.filter((item) => item.userId !== userId);
+    if (request === projectRequest) members.value = members.value.filter((item) => item.userId !== userId);
   }
 
   async function createSprint(input: SprintInput & { name: string }): Promise<Sprint> {
     if (!projectId.value) throw new Error("未选择项目");
+    const request = projectRequest;
     const sprint = await planningApi.createSprint(projectId.value, input);
-    sprints.value = [...sprints.value, sprint];
+    if (request === projectRequest) sprints.value = [...sprints.value, sprint];
     return sprint;
   }
 
   async function updateSprint(id: string, input: SprintInput): Promise<void> {
     if (!projectId.value) throw new Error("未选择项目");
+    const request = projectRequest;
     const sprint = await planningApi.updateSprint(projectId.value, id, input);
+    if (request !== projectRequest) return;
     sprints.value = sprints.value.map((item) => (item.id === id ? sprint : item));
     await loadSprints();
   }
 
   async function removeSprint(id: string): Promise<void> {
     if (!projectId.value) throw new Error("未选择项目");
+    const request = projectRequest;
     await planningApi.removeSprint(projectId.value, id);
+    if (request !== projectRequest) return;
     sprints.value = sprints.value.filter((item) => item.id !== id);
     items.value = items.value.map((item) =>
       item.sprintId === id ? { ...item, sprintId: null } : item,
     );
-    if (filters.sprintId === id) filters.sprintId = "";
   }
 
   async function loadSprints(): Promise<void> {
     if (!projectId.value) return;
+    const request = projectRequest;
     const data = await planningApi.listSprints(projectId.value);
-    sprints.value = data.items;
+    if (request === projectRequest) sprints.value = data.items;
   }
 
   async function createRelease(input: ReleaseInput & { name: string }): Promise<Release> {
     if (!projectId.value) throw new Error("未选择项目");
+    const request = projectRequest;
     const release = await planningApi.createRelease(projectId.value, input);
-    releases.value = [...releases.value, release];
+    if (request === projectRequest) releases.value = [...releases.value, release];
     return release;
   }
 
   async function updateRelease(id: string, input: ReleaseInput): Promise<void> {
     if (!projectId.value) throw new Error("未选择项目");
+    const request = projectRequest;
     const release = await planningApi.updateRelease(projectId.value, id, input);
-    releases.value = releases.value.map((item) => (item.id === id ? release : item));
+    if (request === projectRequest) releases.value = releases.value.map((item) => (item.id === id ? release : item));
   }
 
   async function removeRelease(id: string): Promise<void> {
     if (!projectId.value) throw new Error("未选择项目");
+    const request = projectRequest;
     await planningApi.removeRelease(projectId.value, id);
+    if (request !== projectRequest) return;
     releases.value = releases.value.filter((item) => item.id !== id);
     items.value = items.value.map((item) =>
       item.releaseId === id ? { ...item, releaseId: null } : item,
     );
-    if (filters.releaseId === id) filters.releaseId = "";
   }
 
   async function createLabel(name: string, color: string): Promise<void> {
     if (!projectId.value) throw new Error("未选择项目");
+    const request = projectRequest;
     const label = await workItemApi.createLabel(projectId.value, { name, color });
-    labels.value = [...labels.value, label];
+    if (request === projectRequest) labels.value = [...labels.value, label];
   }
 
   async function updateLabel(id: string, name: string, color: string): Promise<void> {
     if (!projectId.value) throw new Error("未选择项目");
+    const request = projectRequest;
     const label = await workItemApi.updateLabel(projectId.value, id, { name, color });
+    if (request !== projectRequest) return;
     labels.value = labels.value.map((item) => (item.id === id ? label : item));
     items.value = items.value.map((item) => ({
       ...item,
@@ -344,7 +319,9 @@ export const useWorkspaceStore = defineStore("workspace", () => {
 
   async function removeLabel(id: string): Promise<void> {
     if (!projectId.value) throw new Error("未选择项目");
+    const request = projectRequest;
     await workItemApi.removeLabel(projectId.value, id);
+    if (request !== projectRequest) return;
     labels.value = labels.value.filter((item) => item.id !== id);
     items.value = items.value.map((item) => ({
       ...item,
@@ -354,24 +331,27 @@ export const useWorkspaceStore = defineStore("workspace", () => {
 
   async function createModule(input: ModuleInput & { name: string }): Promise<void> {
     if (!projectId.value) throw new Error("未选择项目");
+    const request = projectRequest;
     const module = await projectApi.createModule(projectId.value, input);
-    modules.value = [...modules.value, module];
+    if (request === projectRequest) modules.value = [...modules.value, module];
   }
 
   async function updateModule(id: string, input: ModuleInput): Promise<void> {
     if (!projectId.value) throw new Error("未选择项目");
+    const request = projectRequest;
     const module = await projectApi.updateModule(projectId.value, id, input);
-    modules.value = modules.value.map((item) => (item.id === id ? module : item));
+    if (request === projectRequest) modules.value = modules.value.map((item) => (item.id === id ? module : item));
   }
 
   async function removeModule(id: string): Promise<void> {
     if (!projectId.value) throw new Error("未选择项目");
+    const request = projectRequest;
     await projectApi.removeModule(projectId.value, id);
+    if (request !== projectRequest) return;
     modules.value = modules.value.filter((item) => item.id !== id);
     items.value = items.value.map((item) =>
       item.moduleId === id ? { ...item, moduleId: null } : item,
     );
-    if (filters.moduleId === id) filters.moduleId = "";
   }
 
   return {
@@ -384,20 +364,14 @@ export const useWorkspaceStore = defineStore("workspace", () => {
     sprints,
     releases,
     items,
-    itemTotal,
     loading,
     itemsLoading,
     error,
-    filters,
     canManage,
     canWrite,
     statuses,
     types,
-    statusColumns,
-    hasFilters,
     open,
-    refreshProject,
-    loadItems,
     createItem,
     updateItem,
     removeItem,
@@ -411,7 +385,6 @@ export const useWorkspaceStore = defineStore("workspace", () => {
     createSprint,
     updateSprint,
     removeSprint,
-    loadSprints,
     createRelease,
     updateRelease,
     removeRelease,
