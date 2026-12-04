@@ -53,6 +53,8 @@ export interface RequestConfig {
   method?: "GET" | "POST" | "PATCH" | "DELETE";
   body?: unknown;
   query?: Record<string, QueryValue>;
+  /** 登录等接口的 401 表示凭证错误，不应按会话失效处理。 */
+  handleUnauthorized?: boolean;
 }
 
 function buildUrl(path: string, query?: Record<string, QueryValue>): string {
@@ -117,7 +119,12 @@ export async function request<T>(path: string, config: RequestConfig = {}): Prom
     (typeof payload === "object" && payload !== null && "success" in payload && payload.success === false);
 
   if (failed) {
-    if (response.status === 401 && token === getToken()) {
+    if (
+      config.handleUnauthorized !== false &&
+      response.status === 401 &&
+      token !== null &&
+      token === getToken()
+    ) {
       saveToken(null);
       unauthorizedHandler?.();
     }

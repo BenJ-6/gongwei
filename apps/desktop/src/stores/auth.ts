@@ -21,7 +21,7 @@ export const useAuthStore = defineStore("auth", () => {
     token.value = null;
     user.value = null;
     ready.value = true;
-    loginOpen.value = false;
+    // 会话失效只清状态；不要关掉登录弹窗，否则登录失败时用户看不到错误提示
   });
 
   /** 启动时用本地令牌换取当前用户；未登录或令牌失效时保持游客状态。 */

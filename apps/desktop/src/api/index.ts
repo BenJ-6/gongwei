@@ -40,7 +40,11 @@ function queryOf(source: object): Record<string, QueryValue> {
 
 export const authApi = {
   login: (input: { account: string; password: string }) =>
-    request<LoginResult>("/api/auth/login", { method: "POST", body: input }),
+    request<LoginResult>("/api/auth/login", {
+      method: "POST",
+      body: input,
+      handleUnauthorized: false,
+    }),
   me: () => request<User>("/api/auth/me"),
   logout: () => request<null>("/api/auth/logout", { method: "POST" }),
 };

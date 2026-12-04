@@ -3,18 +3,32 @@ import { computed, ref, watch } from "vue";
 import { LoaderCircle, Server } from "lucide-vue-next";
 import { AppModal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { errorMessage, getApiBaseUrl, saveApiBaseUrl } from "@/api/client";
 import { useAuthStore } from "@/stores/auth";
+
+const ACCOUNT_KEY = "gongwei:desktop:login-account";
+const PASSWORD_KEY = "gongwei:desktop:login-password";
 
 const auth = useAuthStore();
 
 const account = ref("");
 const password = ref("");
+const rememberPassword = ref(false);
 const error = ref<string | null>(null);
 const showServer = ref(false);
 const baseUrl = ref(getApiBaseUrl());
 const busy = computed(() => auth.busy);
+
+function restoreCredentials(): void {
+  account.value = localStorage.getItem(ACCOUNT_KEY) ?? "";
+  const savedPassword = localStorage.getItem(PASSWORD_KEY);
+  password.value = savedPassword ?? "";
+  rememberPassword.value = Boolean(savedPassword);
+}
+
+restoreCredentials();
 
 function closeDialog(): void {
   auth.closeLogin();
@@ -24,6 +38,7 @@ watch(
   () => auth.loginOpen,
   (open) => {
     if (!open) return;
+    restoreCredentials();
     error.value = null;
     showServer.value = false;
     baseUrl.value = getApiBaseUrl();
@@ -36,6 +51,10 @@ function applyBaseUrl(): void {
   error.value = null;
 }
 
+function onRememberChange(value: boolean | "indeterminate"): void {
+  rememberPassword.value = value === true;
+}
+
 async function submit(): Promise<void> {
   error.value = null;
   if (!account.value.trim() || !password.value) {
@@ -44,6 +63,10 @@ async function submit(): Promise<void> {
   }
   try {
     await auth.login(account.value.trim(), password.value);
+    // 只有登录成功才写入本地，失败时不改动已保存的账号和密码
+    localStorage.setItem(ACCOUNT_KEY, account.value.trim());
+    if (rememberPassword.value) localStorage.setItem(PASSWORD_KEY, password.value);
+    else localStorage.removeItem(PASSWORD_KEY);
     password.value = "";
   } catch (value) {
     error.value = errorMessage(value, "登录失败");
@@ -79,6 +102,20 @@ async function submit(): Promise<void> {
           class="h-9"
         />
       </label>
+
+      <div class="-mt-1 flex items-center gap-2">
+        <Checkbox
+          id="login-remember-password"
+          :model-value="rememberPassword"
+          @update:model-value="onRememberChange"
+        />
+        <label
+          for="login-remember-password"
+          class="cursor-pointer text-[11px] text-muted-foreground"
+        >
+          记住密码（保存在本机，公共设备请谨慎）
+        </label>
+      </div>
 
       <p
         v-if="error"
