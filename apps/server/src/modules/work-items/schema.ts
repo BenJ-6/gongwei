@@ -67,6 +67,9 @@ export const ListWorkItemsQuery = t.Object({
   page: t.Optional(t.String({ pattern: "^[1-9][0-9]*$", default: "1" })),
   pageSize: t.Optional(t.String({ pattern: "^[1-9][0-9]*$", default: "20" })),
   keyword: t.Optional(t.String({ maxLength: 100, description: "按标题模糊搜索" })),
+  seq: t.Optional(
+    t.String({ pattern: "^[0-9]+$", description: "工作项序号，例如 GW-128 传 128" }),
+  ),
   typeId: t.Optional(Uuid),
   statusId: t.Optional(Uuid),
   assigneeId: t.Optional(Uuid),

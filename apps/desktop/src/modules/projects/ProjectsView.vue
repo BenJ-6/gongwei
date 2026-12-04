@@ -125,10 +125,17 @@ watch(() => auth.isAuthenticated, (authenticated) => {
         </button>
       </nav>
 
-      <div v-if="auth.user" class="project-account">
+      <button
+        v-if="auth.user"
+        type="button"
+        class="project-account"
+        title="我的账号"
+        aria-label="打开我的账号"
+        @click="auth.openAccount()"
+      >
         <span class="project-initial" aria-hidden="true">{{ initials(auth.displayName) }}</span>
         <span class="truncate">{{ auth.displayName }}</span>
-      </div>
+      </button>
     </aside>
 
     <main class="min-w-0 overflow-y-auto">
@@ -182,6 +189,7 @@ watch(() => auth.isAuthenticated, (authenticated) => {
 .project-nav:hover { background: #362e4a; }
 .project-nav[aria-current] { color: #fff; background: #48366e; box-shadow: inset 3px 0 #b39aff; font-weight: 700; }
 .project-rail :is(button, select):focus-visible { outline: 2px solid #c6b0ff; outline-offset: 2px; }
-.project-account { display: flex; align-items: center; gap: 8px; margin-top: auto; padding: 14px 5px 0; border-top: 1px solid #4d405f; font-size: 13px; }
+.project-account { display: flex; width: 100%; align-items: center; gap: 8px; margin-top: auto; padding: 14px 5px 0; border-top: 1px solid #4d405f; font-size: 13px; text-align: left; transition: color .15s ease; }
+.project-account:hover { color: var(--accent); }
 @media (max-width: 1000px) { .project-window { grid-template-columns: 180px minmax(0, 1fr); } }
 </style>

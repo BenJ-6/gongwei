@@ -81,6 +81,18 @@ export const AuthHeaders = t.Object({
   authorization: t.Optional(t.String({ description: "Bearer <token>" })),
 })
 
+export const LookupUsersQuery = t.Object({
+  keyword: t.String({ minLength: 1, maxLength: 100, description: "按用户名、邮箱或昵称模糊匹配" }),
+})
+
+export const UserLookupSchema = t.Object({
+  id: t.String({ format: "uuid" }),
+  username: t.String(),
+  displayName: t.Union([t.String(), t.Null()]),
+})
+
+export const LookupUsersResponse = okSchema(t.Object({ items: t.Array(UserLookupSchema) }))
+
 export const UserResponse = okSchema(UserSchema)
 
 export const ListUsersResponse = okSchema(

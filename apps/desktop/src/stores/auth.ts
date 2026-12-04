@@ -11,6 +11,8 @@ export const useAuthStore = defineStore("auth", () => {
   const busy = ref(false);
   /** 登录是可选能力，需要登录的页面通过它打开统一登录弹窗。 */
   const loginOpen = ref(false);
+  /** 点击侧边栏的账号卡片时打开「我的账号」。 */
+  const accountOpen = ref(false);
 
   const isAuthenticated = computed(() => Boolean(token.value && user.value));
   const isAdmin = computed(() => user.value?.role === "admin");
@@ -77,6 +79,14 @@ export const useAuthStore = defineStore("auth", () => {
     loginOpen.value = false;
   }
 
+  function openAccount(): void {
+    accountOpen.value = true;
+  }
+
+  function closeAccount(): void {
+    accountOpen.value = false;
+  }
+
   function apply(result: LoginResult): void {
     saveToken(result.token);
     token.value = result.token;
@@ -90,6 +100,7 @@ export const useAuthStore = defineStore("auth", () => {
     user.value = null;
     ready.value = true;
     loginOpen.value = false;
+    accountOpen.value = false;
   }
 
   return {
@@ -98,6 +109,7 @@ export const useAuthStore = defineStore("auth", () => {
     ready,
     busy,
     loginOpen,
+    accountOpen,
     isAuthenticated,
     isAdmin,
     displayName,
@@ -107,6 +119,8 @@ export const useAuthStore = defineStore("auth", () => {
     logout,
     openLogin,
     closeLogin,
+    openAccount,
+    closeAccount,
     clear,
   };
 });

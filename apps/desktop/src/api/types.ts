@@ -24,6 +24,24 @@ export interface LoginResult {
   user: User;
 }
 
+export type ApiTokenScope = "read" | "write";
+
+/** 长期 API 令牌的元信息，明文只在创建时返回一次。 */
+export interface ApiToken {
+  id: string;
+  name: string;
+  scope: ApiTokenScope;
+  lastUsedAt: string | null;
+  expiresAt: string | null;
+  createdAt: string;
+}
+
+export interface CreatedApiToken {
+  token: string;
+  tokenType: "Bearer";
+  apiToken: ApiToken;
+}
+
 export interface Page<T> {
   items: T[];
   total: number;

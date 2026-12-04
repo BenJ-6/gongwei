@@ -3,6 +3,7 @@ import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch 
 import { invoke } from "@tauri-apps/api/core";
 import AppSidebar from "@/components/layout/AppSidebar.vue";
 import TitleBar from "@/components/layout/TitleBar.vue";
+import AccountDialog from "@/modules/account/AccountDialog.vue";
 import LoginDialog from "@/modules/auth/LoginDialog.vue";
 import { isTauri } from "@/lib/env";
 import { useUpdate } from "@/lib/update";
@@ -91,6 +92,7 @@ onBeforeUnmount(() => window.removeEventListener("storage", syncSession));
 
   </div>
   <LoginDialog />
+  <AccountDialog :open="auth.accountOpen" @close="auth.closeAccount()" />
 </template>
 
 <style scoped>

@@ -1,7 +1,10 @@
 import { request, type QueryValue } from "./client";
 import type {
   Activity,
+  ApiToken,
+  ApiTokenScope,
   CreateProjectInput,
+  CreatedApiToken,
   Label,
   LoginResult,
   Member,
@@ -47,6 +50,14 @@ export const authApi = {
     }),
   me: () => request<User>("/api/auth/me"),
   logout: () => request<null>("/api/auth/logout", { method: "POST" }),
+};
+
+/** 长期 API 令牌：给 MCP / 脚本使用，与当前登录会话互不影响。 */
+export const tokenApi = {
+  list: () => request<{ items: ApiToken[] }>("/api/auth/tokens"),
+  create: (input: { name: string; scope?: ApiTokenScope; expiresInDays?: number }) =>
+    request<CreatedApiToken>("/api/auth/tokens", { method: "POST", body: input }),
+  remove: (id: string) => request<null>(`/api/auth/tokens/${id}`, { method: "DELETE" }),
 };
 
 export const userApi = {

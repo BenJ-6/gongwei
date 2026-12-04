@@ -65,11 +65,19 @@ async function logout(): Promise<void> {
     </nav>
 
     <div v-if="auth.user" class="sidebar-user">
-      <span class="user-avatar" aria-hidden="true">{{ initials(userLabel) }}</span>
-      <div class="user-meta">
-        <strong>{{ userLabel }}</strong>
-        <small>{{ userRole }}</small>
-      </div>
+      <button
+        type="button"
+        class="user-main"
+        title="我的账号"
+        aria-label="打开我的账号"
+        @click="auth.openAccount()"
+      >
+        <span class="user-avatar" aria-hidden="true">{{ initials(userLabel) }}</span>
+        <div class="user-meta">
+          <strong>{{ userLabel }}</strong>
+          <small>{{ userRole }}</small>
+        </div>
+      </button>
       <button
         type="button"
         class="user-logout"
@@ -171,12 +179,22 @@ async function logout(): Promise<void> {
 .sidebar-user {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
   margin-top: auto;
   padding: 8px;
   border: 1px solid var(--sidebar-border);
   border-radius: 12px;
   background: var(--card);
+  transition: border-color .15s ease, background-color .15s ease;
+}
+.sidebar-user:hover { border-color: var(--ring); }
+.user-main {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
 }
 .user-avatar {
   display: grid;
@@ -282,6 +300,7 @@ async function logout(): Promise<void> {
   }
   .nav-link { justify-content: center; padding: 0; }
   .sidebar-user { justify-content: center; padding: 6px; }
+  .user-main { justify-content: center; }
   .user-logout { display: none; }
   .sidebar-footer { justify-content: center; padding-inline: 0; }
 }

@@ -27,3 +27,36 @@ export const LoginData = t.Object({
 })
 
 export const LoginResponse = okSchema(LoginData)
+
+export const ApiTokenScopeSchema = t.Union([t.Literal("read"), t.Literal("write")], {
+  description: "read 只读：可用于查询；write 可写：允许创建和修改",
+})
+
+export const CreateApiTokenBody = t.Object({
+  name: t.String({ minLength: 1, maxLength: 64, description: "便于识别的名称，例如「Claude Desktop」" }),
+  scope: t.Optional(ApiTokenScopeSchema),
+  expiresInDays: t.Optional(
+    t.Integer({ minimum: 1, maximum: 3650, description: "有效天数，不传表示永不过期" }),
+  ),
+})
+
+export const ApiTokenSchema = t.Object({
+  id: t.String({ format: "uuid" }),
+  name: t.String(),
+  scope: ApiTokenScopeSchema,
+  lastUsedAt: t.Union([t.String({ format: "date-time" }), t.Null()]),
+  expiresAt: t.Union([t.String({ format: "date-time" }), t.Null()]),
+  createdAt: t.String({ format: "date-time" }),
+})
+
+export const CreatedApiTokenSchema = t.Object({
+  token: t.String({ description: "明文令牌，仅此一次返回，请立即保存" }),
+  tokenType: t.Literal("Bearer"),
+  apiToken: ApiTokenSchema,
+})
+
+export const ApiTokenIdParam = t.Object({ id: t.String({ format: "uuid" }) })
+
+export const ApiTokenResponse = okSchema(CreatedApiTokenSchema)
+
+export const ListApiTokensResponse = okSchema(t.Object({ items: t.Array(ApiTokenSchema) }))

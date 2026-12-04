@@ -5,7 +5,7 @@ This template should help get you started developing with Vue 3 and TypeScript i
 ## 目录结构
 
 - `apps/desktop`：Tauri + Vue 桌面应用，发版版本号也在这里的 `package.json`。
-- `apps/server`：Elysia 后端。
+- `apps/server`：Elysia 后端，包含 REST 接口和内置的 MCP 端点（`/mcp`）。
 - `apps/admin`：Vue + Vite 后台管理系统（用户管理）。
 - `scripts`：版本同步与发版脚本，始终在仓库根目录运行。
 
@@ -48,6 +48,29 @@ cd apps/server
 bun run db:generate   # 根据 schema 变更生成新的迁移 SQL
 bun run db:migrate    # 应用迁移（服务启动时也会自动应用）
 ```
+
+## AI 接入（MCP）
+
+后端直接提供 MCP 端点 `/mcp`（Streamable HTTP，无状态）。AI 客户端不需要安装 Bun，也不会额外起进程，填一个地址和令牌即可。
+
+1. 在桌面端点击左下角的账号卡片，打开「我的账号 → API 令牌」创建长期令牌，明文只返回一次。
+2. 在 AI 客户端配置：
+
+```json
+{
+  "mcpServers": {
+    "gongwei": {
+      "type": "http",
+      "url": "http://localhost:3000/mcp",
+      "headers": { "Authorization": "Bearer gw_pat_xxx" }
+    }
+  }
+}
+```
+
+其他用户把 `url` 换成服务器地址，并使用各自账号创建的令牌。权限仍按项目角色生效，`read` 令牌无法执行写操作；多人不要共用一个令牌，否则操作会全部记在同一人名下。
+
+客户端字段名、可用工具和调试方式见 [apps/server/docs/mcp.md](apps/server/docs/mcp.md)。
 
 ## Recommended IDE Setup
 

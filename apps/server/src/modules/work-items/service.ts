@@ -289,6 +289,7 @@ export interface ListWorkItemsInput {
   page: number
   pageSize: number
   keyword?: string
+  seq?: number
   typeId?: string
   statusId?: string
   assigneeId?: string
@@ -320,6 +321,7 @@ export async function listWorkItems(
     const pattern = `%${input.keyword}%`
     filters.push(sql`${workItems.title} ilike ${pattern}`)
   }
+  if (input.seq !== undefined) filters.push(eq(workItems.keySeq, input.seq))
   if (input.typeId) filters.push(eq(workItems.typeId, input.typeId))
   if (input.statusId) filters.push(eq(workItems.statusId, input.statusId))
   if (input.assigneeId) filters.push(eq(workItems.assigneeId, input.assigneeId))

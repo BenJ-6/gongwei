@@ -55,6 +55,7 @@ export const workItemsController = new Elysia({ prefix: "/api", tags: ["工作�
         page: Number(query.page ?? "1"),
         pageSize: Math.min(Number(query.pageSize ?? "20"), 100),
         keyword: query.keyword,
+        seq: query.seq ? Number(query.seq) : undefined,
         typeId: query.typeId,
         statusId: query.statusId,
         assigneeId: query.assigneeId,

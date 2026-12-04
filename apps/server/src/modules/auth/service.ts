@@ -1,8 +1,8 @@
 import { createHash, randomBytes } from "node:crypto"
-import { and, eq, gt } from "drizzle-orm"
+import { and, eq, gt, isNull, or } from "drizzle-orm"
 import { HttpError } from "../../common/http-error"
 import { getDb } from "../../db"
-import { sessions, users, type UserRow } from "../../db/schema"
+import { apiTokens, sessions, users, type UserRow } from "../../db/schema"
 import {
   countUsers,
   createUser,
@@ -14,8 +14,25 @@ import {
 
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000
 
-function hashToken(token: string): string {
+/** API 令牌固定前缀，便于识别、撤销与泄露扫描。 */
+export const API_TOKEN_PREFIX = "gw_pat_"
+
+/** 令牌明文只在创建时返回一次，数据库只存 SHA-256 哈希。 */
+export function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex")
+}
+
+export function generateApiToken(): string {
+  return `${API_TOKEN_PREFIX}${randomBytes(32).toString("base64url")}`
+}
+
+export type ApiTokenScope = "read" | "write"
+
+export interface AuthContext {
+  user: UserRow
+  /** session 令牌视为可写；API 令牌按创建时选择的 scope 限制。 */
+  scope: ApiTokenScope
+  source: "session" | "api_token"
 }
 
 export interface RegisterInput {
@@ -77,8 +94,8 @@ function extractToken(authorization?: string): string {
   return token
 }
 
-export async function getCurrentUser(authorization?: string): Promise<UserRow> {
-  const tokenHash = hashToken(extractToken(authorization))
+async function resolveSessionUser(token: string): Promise<UserRow> {
+  const tokenHash = hashToken(token)
   const rows = await getDb()
     .select({ user: users })
     .from(sessions)
@@ -91,6 +108,47 @@ export async function getCurrentUser(authorization?: string): Promise<UserRow> {
     throw new HttpError(401, "UNAUTHORIZED", "登录已失效，请重新登录")
   }
   return user
+}
+
+async function resolveApiTokenUser(token: string): Promise<AuthContext> {
+  const rows = await getDb()
+    .select({ token: apiTokens, user: users })
+    .from(apiTokens)
+    .innerJoin(users, eq(apiTokens.userId, users.id))
+    .where(
+      and(
+        eq(apiTokens.tokenHash, hashToken(token)),
+        or(isNull(apiTokens.expiresAt), gt(apiTokens.expiresAt, new Date())),
+      ),
+    )
+    .limit(1)
+
+  const row = rows[0]
+  if (!row || row.user.status === "disabled") {
+    throw new HttpError(401, "UNAUTHORIZED", "API 令牌无效或已过期")
+  }
+
+  // 每次工具调用都写库代价偏高，超过一分钟才刷新最近使用时间。
+  const lastUsedAt = row.token.lastUsedAt
+  if (!lastUsedAt || Date.now() - lastUsedAt.getTime() > 60_000) {
+    await getDb()
+      .update(apiTokens)
+      .set({ lastUsedAt: new Date() })
+      .where(eq(apiTokens.id, row.token.id))
+  }
+
+  return { user: row.user, scope: row.token.scope, source: "api_token" }
+}
+
+/** 解析 Authorization：支持登录会话令牌和长期 API 令牌。 */
+export async function resolveAuth(authorization?: string): Promise<AuthContext> {
+  const token = extractToken(authorization)
+  if (token.startsWith(API_TOKEN_PREFIX)) return resolveApiTokenUser(token)
+  return { user: await resolveSessionUser(token), scope: "write", source: "session" }
+}
+
+export async function getCurrentUser(authorization?: string): Promise<UserRow> {
+  return (await resolveAuth(authorization)).user
 }
 
 export async function requireAdmin(authorization?: string): Promise<UserRow> {

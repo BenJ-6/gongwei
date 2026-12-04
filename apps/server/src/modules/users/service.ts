@@ -218,3 +218,32 @@ export async function changePassword(id: string, newPassword: string): Promise<v
     .returning({ id: users.id })
   if (!rows[0]) throw new HttpError(404, "USER_NOT_FOUND", "用户不存在")
 }
+
+export interface UserLookupItem {
+  id: string
+  username: string
+  displayName: string | null
+}
+
+/**
+ * 按用户名、邮箱或昵称查找启用中的用户，用于选择负责人和添加项目成员。
+ * 只对已登录用户开放，不返回邮箱等敏感字段。
+ */
+export async function lookupUsers(keyword: string): Promise<UserLookupItem[]> {
+  const pattern = `%${keyword.trim()}%`
+  return getDb()
+    .select({ id: users.id, username: users.username, displayName: users.displayName })
+    .from(users)
+    .where(
+      and(
+        eq(users.status, "active"),
+        or(
+          ilike(users.username, pattern),
+          ilike(users.email, pattern),
+          ilike(users.displayName, pattern),
+        ),
+      ),
+    )
+    .orderBy(users.username)
+    .limit(20)
+}

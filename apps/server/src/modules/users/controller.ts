@@ -10,6 +10,8 @@ import {
   IdParam,
   ListUsersQuery,
   ListUsersResponse,
+  LookupUsersQuery,
+  LookupUsersResponse,
   SetStatusBody,
   SuccessResponse,
   UpdateUserBody,
@@ -21,6 +23,7 @@ import {
   deleteUser,
   findUserById,
   listUsers,
+  lookupUsers,
   toPublicUser,
   updateUser,
 } from "./service"
@@ -48,6 +51,23 @@ export const usersController = new Elysia({ prefix: "/api", tags: ["用户管理
       headers: AuthHeaders,
       response: { 200: ListUsersResponse, ...errorResponses },
       detail: { summary: "分页查询用户列表", description: "支持关键词、角色和状态筛选。" },
+    },
+  )
+  .get(
+    "/users/lookup",
+    async ({ query, headers }) => {
+      await getCurrentUser(headers.authorization)
+      return ok({ items: await lookupUsers(query.keyword) })
+    },
+    {
+      query: LookupUsersQuery,
+      headers: AuthHeaders,
+      response: { 200: LookupUsersResponse, ...errorResponses },
+      detail: {
+        summary: "查找用户（登录用户）",
+        description:
+          "按用户名、邮箱或昵称模糊匹配启用中的用户，最多 20 条。用于选择负责人或添加项目成员。",
+      },
     },
   )
   .get(
