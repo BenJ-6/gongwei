@@ -9,9 +9,10 @@ const props = withDefaults(
     description?: string;
     width?: string;
     closeOnBackdrop?: boolean;
+    closeOnEscape?: boolean;
     drawer?: boolean;
   }>(),
-  { description: "", width: "max-w-[560px]", closeOnBackdrop: true },
+  { description: "", width: "max-w-[560px]", closeOnBackdrop: true, closeOnEscape: true },
 );
 
 const emit = defineEmits<{ close: [] }>();
@@ -25,7 +26,7 @@ function onBackdrop(): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
-  if (event.key === "Escape") close();
+  if (event.key === "Escape" && props.closeOnEscape) close();
 }
 
 watch(
