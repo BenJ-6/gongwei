@@ -31,7 +31,7 @@
     "targets": ["nsis"],
     "createUpdaterArtifacts": true,
     "publisher": "Ben J.",
-    "licenseFile": "../LICENSE",
+    "licenseFile": "../../../LICENSE",
     "windows": {
       "nsis": {
         "installerIcon": "icons/icon.ico",
