@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from "vue";
-import { ChevronDown, FolderTree, LayoutGrid, List, LoaderCircle, Plus, Search, SlidersHorizontal } from "lucide-vue-next";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { ChevronDown, Download, FolderTree, LayoutGrid, List, LoaderCircle, Plus, Search, SlidersHorizontal } from "lucide-vue-next";
 import type { Project, WorkItem, WorkItemPriority } from "@/api/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,6 +16,7 @@ import WorkItemDialog from "./components/WorkItemDialog.vue";
 import WorkItemList from "./components/WorkItemList.vue";
 import WorkItemTree, { type TreeGrouping } from "./components/WorkItemTree.vue";
 import { formatDate, memberName, priorityOptions, sprintStatusMeta } from "./format";
+import { exportWorkItems } from "./export";
 import { useWorkspaceStore } from "./store";
 import { historyArea, isReview, recordActions, recordArea, reviewReplacement, workspaceNavigation, type WorkspaceArea } from "./workspace";
 
@@ -51,6 +52,10 @@ const attachingBusy = ref(false);
 const attachIds = ref<string[]>([]);
 const attachError = ref("");
 const attachQuery = ref("");
+const exporting = ref(false);
+const exportError = ref("");
+const exportNotice = ref("");
+let noticeTimer: number | undefined;
 
 const current = computed(() => workspaceNavigation.find((section) => section.id === area.value) ?? historyArea);
 const sprint = computed(() => store.sprints.find((entry) => entry.id === sprintDetail.value));
@@ -88,6 +93,8 @@ watch(area, (section) => {
   dialogOpen.value = false;
   moduleDialogOpen.value = false;
   attaching.value = false;
+  exportError.value = "";
+  exportNotice.value = "";
   resetView(section === "work" ? "type" : "module");
 });
 onMounted(() => void store.open(props.projectId));
@@ -220,6 +227,38 @@ async function attach(): Promise<void> {
     attachingBusy.value = false;
   }
 }
+
+function flashNotice(message: string): void {
+  exportNotice.value = message;
+  window.clearTimeout(noticeTimer);
+  noticeTimer = window.setTimeout(() => {
+    exportNotice.value = "";
+  }, 4000);
+}
+
+async function exportRecords(): Promise<void> {
+  if (exporting.value || !store.project) return;
+  const items = matches.value;
+  if (!items.length) return;
+  exporting.value = true;
+  exportError.value = "";
+  exportNotice.value = "";
+  try {
+    const saved = await exportWorkItems({
+      project: store.project,
+      title: sprint.value?.name ?? release.value?.name ?? current.value.label,
+      items,
+      modules: store.modules,
+    });
+    if (saved) flashNotice(`已按模块导出 ${items.length} 条记录`);
+  } catch (value) {
+    exportError.value = errorMessage(value, "导出 Excel 失败");
+  } finally {
+    exporting.value = false;
+  }
+}
+
+onBeforeUnmount(() => window.clearTimeout(noticeTimer));
 </script>
 
 <template>
@@ -317,7 +356,17 @@ async function attach(): Promise<void> {
             </div>
           </details>
           <Button v-if="filterKey" variant="ghost" size="sm" @click="resetFilters">清除筛选</Button>
+          <div class="ml-auto flex items-center gap-2">
+            <span v-if="exportNotice" role="status" class="text-xs text-muted-foreground">{{ exportNotice }}</span>
+            <Button variant="outline" size="sm" title="按模块导出当前筛选结果为 Excel" :disabled="exporting || !matches.length"
+              @click="exportRecords">
+              <LoaderCircle v-if="exporting" class="size-4 animate-spin" aria-hidden="true" />
+              <Download v-else class="size-4" aria-hidden="true" />
+              导出
+            </Button>
+          </div>
         </div>
+        <p v-if="exportError" role="alert" class="mb-3 text-sm text-destructive">{{ exportError }}</p>
         <div v-if="store.itemsLoading && !store.items.length" role="status" class="py-10 text-center text-sm text-muted-foreground">正在加载事项…</div>
         <WorkItemTree v-else-if="view === 'tree'" :key="[area, sprintDetail, releaseDetail].join('/')" v-model:grouping="grouping"
           :items="matches" :modules="store.modules" :sprints="store.sprints" :filter-key="filterKey" @open="open" />

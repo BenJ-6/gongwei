@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "export",
+  "description": "允许项目窗口选择保存位置并写出导出的 Excel 文件",
+  "windows": ["main", "projects"],
+  "permissions": ["dialog:allow-save", "fs:allow-write-file"]
+}
